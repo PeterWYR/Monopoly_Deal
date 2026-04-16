@@ -1,19 +1,19 @@
 package com.monopolydeal.domain.card;
 
 import com.monopolydeal.domain.value.CardType;
-import com.monopolydeal.domain.value.ColorGroup;
+import com.monopolydeal.domain.value.PropertyColor;
 
 import java.util.Objects;
 
 public class PropertyCard extends AbstractCard {
-    private final ColorGroup colorGroup;
+    private final PropertyColor propertyColor;
 
-    public PropertyCard(String name, int monetaryValue, ColorGroup colorGroup) {
+    public PropertyCard(String name, int monetaryValue, PropertyColor propertyColor) {
         super(name, CardType.PROPERTY, monetaryValue);
-        this.colorGroup = Objects.requireNonNull(colorGroup, "colorGroup");
+        this.propertyColor = Objects.requireNonNull(propertyColor, "propertyColor");
     }
 
-    public ColorGroup getColorGroup() {
-        return colorGroup;
+    public PropertyColor getPropertyColor() {
+        return propertyColor;
     }
 }
