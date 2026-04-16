@@ -1,0 +1,61 @@
+package com.monopolydeal.domain.player;
+
+import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.state.PlayerBoardState;
+import com.monopolydeal.domain.value.PropertyColor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public abstract class Player {
+    private final String name;
+    private final List<Card> hand = new ArrayList<>();
+    private final List<Card> bank = new ArrayList<>();
+    private final PlayerBoardState boardState = new PlayerBoardState();
+
+    protected Player(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Player name must not be blank");
+        }
+        this.name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public List<Card> getHand() {
+        return List.copyOf(hand);
+    }
+
+    public List<Card> getBank() {
+        return List.copyOf(bank);
+    }
+
+    public PlayerBoardState getBoardState() {
+        return boardState;
+    }
+
+    public void draw(Card card) {
+        hand.add(Objects.requireNonNull(card, "card"));
+    }
+
+    public void bank(Card card) {
+        if (!hand.remove(card)) {
+            throw new IllegalArgumentException("Card is not in player's hand");
+        }
+        bank.add(card);
+    }
+
+    public void playProperty(Card card, PropertyColor color) {
+        if (!hand.remove(card)) {
+            throw new IllegalArgumentException("Card is not in player's hand");
+        }
+        boardState.addProperty(color, card);
+    }
+
+    public int getHandSize() {
+        return hand.size();
+    }
+}

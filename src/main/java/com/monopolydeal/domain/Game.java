@@ -1,0 +1,80 @@
+package com.monopolydeal.domain;
+
+import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.player.Player;
+import com.monopolydeal.domain.state.GameState;
+import com.monopolydeal.domain.state.TurnState;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Objects;
+
+public class Game {
+    private final List<Player> players;
+    private final Deque<Card> deck;
+    private final Deque<Card> discardPile = new ArrayDeque<>();
+    private int currentPlayerIndex;
+    private int actionsPlayedThisTurn;
+    private GameState gameState = GameState.NOT_STARTED;
+    private TurnState turnState = TurnState.DRAW;
+
+    public Game(List<Player> players, List<Card> deck) {
+        if (players == null || players.size() < 2 || players.size() > 5) {
+            throw new IllegalArgumentException("Game requires 2 to 5 players");
+        }
+        this.players = new ArrayList<>(players);
+        this.deck = new ArrayDeque<>(Objects.requireNonNull(deck, "deck"));
+    }
+
+    public List<Player> getPlayers() {
+        return List.copyOf(players);
+    }
+
+    public Player getCurrentPlayer() {
+        return players.get(currentPlayerIndex);
+    }
+
+    public Deque<Card> getDeck() {
+        return deck;
+    }
+
+    public Deque<Card> getDiscardPile() {
+        return discardPile;
+    }
+
+    public int getActionsPlayedThisTurn() {
+        return actionsPlayedThisTurn;
+    }
+
+    public void incrementActionsPlayedThisTurn() {
+        actionsPlayedThisTurn++;
+    }
+
+    public void resetActionsPlayedThisTurn() {
+        actionsPlayedThisTurn = 0;
+    }
+
+    public GameState getGameState() {
+        return gameState;
+    }
+
+    public void setGameState(GameState gameState) {
+        this.gameState = Objects.requireNonNull(gameState, "gameState");
+    }
+
+    public TurnState getTurnState() {
+        return turnState;
+    }
+
+    public void setTurnState(TurnState turnState) {
+        this.turnState = Objects.requireNonNull(turnState, "turnState");
+    }
+
+    public void moveToNextPlayer() {
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        resetActionsPlayedThisTurn();
+        turnState = TurnState.DRAW;
+    }
+}
