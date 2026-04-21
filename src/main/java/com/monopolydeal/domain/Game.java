@@ -1,6 +1,7 @@
 package com.monopolydeal.domain;
 
 import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.card.Deck;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
@@ -13,19 +14,19 @@ import java.util.Objects;
 
 public class Game {
     private final List<Player> players;
-    private final Deque<Card> deck;
+    private final Deck deck;
     private final Deque<Card> discardPile = new ArrayDeque<>();
     private int currentPlayerIndex;
     private int actionsPlayedThisTurn;
     private GameState gameState = GameState.NOT_STARTED;
     private TurnState turnState = TurnState.DRAW;
 
-    public Game(List<Player> players, List<Card> deck) {
+    public Game(List<Player> players, Deck deck) {
         if (players == null || players.size() < 2 || players.size() > 5) {
             throw new IllegalArgumentException("Game requires 2 to 5 players");
         }
         this.players = new ArrayList<>(players);
-        this.deck = new ArrayDeque<>(Objects.requireNonNull(deck, "deck"));
+        this.deck = Objects.requireNonNull(deck, "deck");
     }
 
     public List<Player> getPlayers() {
@@ -36,7 +37,7 @@ public class Game {
         return players.get(currentPlayerIndex);
     }
 
-    public Deque<Card> getDeck() {
+    public Deck getDeck() {
         return deck;
     }
 

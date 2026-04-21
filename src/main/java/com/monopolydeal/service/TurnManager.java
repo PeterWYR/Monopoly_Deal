@@ -39,7 +39,7 @@ public class TurnManager {
 
     private void drawCards(Game game, Player player, int amount) {
         for (int i = 0; i < amount && !game.getDeck().isEmpty(); i++) {
-            Card card = game.getDeck().removeFirst();
+            Card card = game.getDeck().draw();
             player.draw(card);
         }
     }

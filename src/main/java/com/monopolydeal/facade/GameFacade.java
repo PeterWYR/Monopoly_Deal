@@ -27,7 +27,7 @@ public class GameFacade {
                 .map(HumanPlayer::new)
                 .map(Player.class::cast)
                 .toList();
-        game = new Game(players, deckFactory.createStarterDeck());
+        game = new Game(players, deckFactory.createPlayableDeck());
         turnManager.startGame(game);
         eventPublisher.publish(new GameEvent("GAME_STARTED", "Game started with " + players.size() + " players"));
         return game;
