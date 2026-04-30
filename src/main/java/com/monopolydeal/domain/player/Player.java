@@ -45,14 +45,33 @@ public abstract class Player {
         if (!hand.remove(card)) {
             throw new IllegalArgumentException("Card is not in player's hand");
         }
-        bank.add(card);
+        receiveBankPayment(card);
+    }
+
+    public void receiveBankPayment(Card card) {
+        bank.add(Objects.requireNonNull(card, "card"));
     }
 
     public void playProperty(Card card, PropertyColor color) {
         if (!hand.remove(card)) {
             throw new IllegalArgumentException("Card is not in player's hand");
         }
-        boardState.addProperty(color, card);
+        receivePropertyPayment(card, color);
+    }
+
+    public void receivePropertyPayment(Card card, PropertyColor color) {
+        boardState.addProperty(color, Objects.requireNonNull(card, "card"));
+    }
+
+    public Card removeFromBank(Card card) {
+        if (!bank.remove(card)) {
+            throw new IllegalArgumentException("Card is not in player's bank");
+        }
+        return card;
+    }
+
+    public PropertyColor removeFromProperties(Card card) {
+        return boardState.removeProperty(card);
     }
 
     public Card removeFromHand(Card card) {

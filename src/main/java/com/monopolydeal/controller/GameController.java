@@ -1,9 +1,14 @@
 package com.monopolydeal.controller;
 
 import com.monopolydeal.domain.Game;
+import com.monopolydeal.domain.card.ActionCard;
+import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.player.Player;
+import com.monopolydeal.domain.value.PropertyColor;
 import com.monopolydeal.facade.GameFacade;
 
 import java.util.List;
+import java.util.Map;
 
 public class GameController {
     private final GameFacade gameFacade;
@@ -18,6 +23,26 @@ public class GameController {
 
     public void drawForCurrentPlayer() {
         gameFacade.drawForCurrentPlayer();
+    }
+
+    public void playCardToBank(Card card) {
+        gameFacade.playCardToBank(card);
+    }
+
+    public void playProperty(Card card, PropertyColor color) {
+        gameFacade.playProperty(card, color);
+    }
+
+    public void playActionCard(ActionCard actionCard) {
+        gameFacade.playActionCard(actionCard);
+    }
+
+    public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
+        gameFacade.playDebtCollector(actionCard, target, paymentCards);
+    }
+
+    public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
+        gameFacade.playBirthday(actionCard, paymentsByPlayer);
     }
 
     public void endTurn() {

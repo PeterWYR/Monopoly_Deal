@@ -2,12 +2,71 @@ package com.monopolydeal.service;
 
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
+import com.monopolydeal.domain.value.PropertyColor;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 public class PaymentService {
+    public void pay(Player payer, Player payee, int amount, List<Card> paymentCards) {
+        validatePayment(payer, payee, amount, paymentCards);
+
+        List<TransferredProperty> transferredProperties = new ArrayList<>();
+        for (Card card : paymentCards) {
+            if (payer.getBank().contains(card)) {
+                payer.removeFromBank(card);
+                payee.receiveBankPayment(card);
+            } else {
+                PropertyColor color = payer.removeFromProperties(card);
+                transferredProperties.add(new TransferredProperty(card, color));
+            }
+        }
+        for (TransferredProperty property : transferredProperties) {
+            payee.receivePropertyPayment(property.card(), property.color());
+        }
+    }
+
+    public void validatePayment(Player payer, Player payee, int amount, List<Card> paymentCards) {
+        Objects.requireNonNull(payer, "payer");
+        Objects.requireNonNull(payee, "payee");
+        Objects.requireNonNull(paymentCards, "paymentCards");
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be positive");
+        }
+        if (payer == payee) {
+            throw new IllegalArgumentException("Payer and payee must be different players");
+        }
+        Set<Card> uniqueCards = new HashSet<>(paymentCards);
+        if (uniqueCards.size() != paymentCards.size()) {
+            throw new IllegalArgumentException("Payment cards must not contain duplicates");
+        }
+
+        int requiredAmount = Math.min(amount, getTableValue(payer));
+        if (requiredAmount == 0 && !paymentCards.isEmpty()) {
+            throw new IllegalArgumentException("Payer has no table value to pay");
+        }
+        if (requiredAmount > 0 && paymentCards.isEmpty()) {
+            throw new IllegalArgumentException("Payment cards must not be empty");
+        }
+        int offeredAmount = paymentCards.stream().mapToInt(Card::getMonetaryValue).sum();
+        if (offeredAmount < requiredAmount) {
+            throw new IllegalArgumentException("Payment does not cover the required amount");
+        }
+        for (Card card : paymentCards) {
+            if (!isTabledBy(payer, card)) {
+                throw new IllegalArgumentException("Payment can only use cards from payer's table");
+            }
+        }
+    }
+
     public List<Card> chooseBankPayment(Player payer, int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be positive");
+        }
         int paid = 0;
         List<Card> selected = payer.getBank().stream()
                 .sorted(Comparator.comparingInt(Card::getMonetaryValue).reversed())
@@ -34,5 +93,23 @@ public class PaymentService {
             }
         }
         return count;
+    }
+
+    private int getTableValue(Player player) {
+        int bankValue = player.getBank().stream()
+                .mapToInt(Card::getMonetaryValue)
+                .sum();
+        int propertyValue = player.getBoardState().getAllProperties().values().stream()
+                .flatMap(List::stream)
+                .mapToInt(Card::getMonetaryValue)
+                .sum();
+        return bankValue + propertyValue;
+    }
+
+    private boolean isTabledBy(Player player, Card card) {
+        return player.getBank().contains(card) || player.getBoardState().containsProperty(card);
+    }
+
+    private record TransferredProperty(Card card, PropertyColor color) {
     }
 }
