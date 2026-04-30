@@ -34,13 +34,29 @@ public class TurnManager {
     }
 
     public void recordAction(Game game) {
+        recordActions(game, 1);
+    }
+
+    public void recordActions(Game game, int actionCount) {
+        requireCanRecordActions(game, actionCount);
+        for (int i = 0; i < actionCount; i++) {
+            game.incrementActionsPlayedThisTurn();
+        }
+        if (game.getActionsPlayedThisTurn() >= MAX_ACTIONS_PER_TURN) {
+            game.setTurnState(TurnState.DISCARD);
+        }
+    }
+
+    public void requireCanRecordActions(Game game, int actionCount) {
         requireInProgress(game);
+        if (actionCount <= 0) {
+            throw new IllegalArgumentException("Action count must be positive");
+        }
         if (game.getTurnState() != TurnState.ACTION) {
             throw new IllegalStateException("Actions can only be recorded during the action phase");
         }
-        game.incrementActionsPlayedThisTurn();
-        if (game.getActionsPlayedThisTurn() >= MAX_ACTIONS_PER_TURN) {
-            game.setTurnState(TurnState.DISCARD);
+        if (game.getActionsPlayedThisTurn() + actionCount > MAX_ACTIONS_PER_TURN) {
+            throw new IllegalStateException("Not enough actions remaining this turn");
         }
     }
 

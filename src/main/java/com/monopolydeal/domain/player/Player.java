@@ -1,5 +1,6 @@
 package com.monopolydeal.domain.player;
 
+import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.state.PlayerBoardState;
 import com.monopolydeal.domain.value.PropertyColor;
@@ -63,6 +64,14 @@ public abstract class Player {
         boardState.addProperty(color, Objects.requireNonNull(card, "card"));
     }
 
+    public void playImprovement(ActionCard improvement, PropertyColor color) {
+        if (!hand.contains(improvement)) {
+            throw new IllegalArgumentException("Card is not in player's hand");
+        }
+        boardState.addImprovement(color, improvement);
+        hand.remove(improvement);
+    }
+
     public Card removeFromBank(Card card) {
         if (!bank.remove(card)) {
             throw new IllegalArgumentException("Card is not in player's bank");
@@ -72,6 +81,10 @@ public abstract class Player {
 
     public PropertyColor removeFromProperties(Card card) {
         return boardState.removeProperty(card);
+    }
+
+    public PropertyColor removeFromImprovements(ActionCard improvement) {
+        return boardState.removeImprovement(improvement);
     }
 
     public Card removeFromHand(Card card) {

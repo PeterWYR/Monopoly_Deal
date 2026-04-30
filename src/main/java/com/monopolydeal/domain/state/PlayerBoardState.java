@@ -1,6 +1,8 @@
 package com.monopolydeal.domain.state;
 
+import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
 
 import java.util.ArrayList;
@@ -11,6 +13,7 @@ import java.util.Optional;
 
 public class PlayerBoardState {
     private final Map<PropertyColor, List<Card>> properties = new EnumMap<>(PropertyColor.class);
+    private final Map<PropertyColor, List<ActionCard>> improvements = new EnumMap<>(PropertyColor.class);
 
     public void addProperty(PropertyColor color, Card card) {
         properties.computeIfAbsent(color, ignored -> new ArrayList<>()).add(card);
@@ -36,6 +39,55 @@ public class PlayerBoardState {
         return properties.values().stream().anyMatch(cards -> cards.contains(card));
     }
 
+    public void addImprovement(PropertyColor color, ActionCard improvement) {
+        if (!isCompleteSet(color)) {
+            throw new IllegalArgumentException("Improvements can only be added to complete property sets");
+        }
+        List<ActionCard> colorImprovements = improvements.computeIfAbsent(color, ignored -> new ArrayList<>());
+        if (improvement.getActionType() == ActionType.HOUSE && hasImprovement(color, ActionType.HOUSE)) {
+            throw new IllegalArgumentException("Property set already has a house");
+        }
+        if (improvement.getActionType() == ActionType.HOTEL) {
+            if (!hasImprovement(color, ActionType.HOUSE)) {
+                throw new IllegalArgumentException("Hotel requires a house on the property set");
+            }
+            if (hasImprovement(color, ActionType.HOTEL)) {
+                throw new IllegalArgumentException("Property set already has a hotel");
+            }
+        }
+        colorImprovements.add(improvement);
+    }
+
+    public PropertyColor removeImprovement(ActionCard improvement) {
+        Optional<Map.Entry<PropertyColor, List<ActionCard>>> match = improvements.entrySet().stream()
+                .filter(entry -> entry.getValue().contains(improvement))
+                .findFirst();
+        if (match.isEmpty()) {
+            throw new IllegalArgumentException("Card is not in player's improvements");
+        }
+
+        Map.Entry<PropertyColor, List<ActionCard>> entry = match.get();
+        entry.getValue().remove(improvement);
+        if (entry.getValue().isEmpty()) {
+            improvements.remove(entry.getKey());
+        }
+        return entry.getKey();
+    }
+
+    public boolean containsImprovement(Card card) {
+        return improvements.values().stream().anyMatch(cards -> cards.contains(card));
+    }
+
+    public List<ActionCard> getImprovements(PropertyColor color) {
+        return List.copyOf(improvements.getOrDefault(color, List.of()));
+    }
+
+    public Map<PropertyColor, List<ActionCard>> getAllImprovements() {
+        Map<PropertyColor, List<ActionCard>> copy = new EnumMap<>(PropertyColor.class);
+        improvements.forEach((color, cards) -> copy.put(color, List.copyOf(cards)));
+        return copy;
+    }
+
     public List<Card> getProperties(PropertyColor color) {
         return List.copyOf(properties.getOrDefault(color, List.of()));
     }
@@ -49,10 +101,19 @@ public class PlayerBoardState {
     public int countCompleteSets() {
         int count = 0;
         for (Map.Entry<PropertyColor, List<Card>> entry : properties.entrySet()) {
-            if (entry.getValue().size() >= entry.getKey().getSetSize()) {
+            if (isCompleteSet(entry.getKey())) {
                 count++;
             }
         }
         return count;
+    }
+
+    private boolean isCompleteSet(PropertyColor color) {
+        return properties.getOrDefault(color, List.of()).size() >= color.getSetSize();
+    }
+
+    private boolean hasImprovement(PropertyColor color, ActionType actionType) {
+        return improvements.getOrDefault(color, List.of()).stream()
+                .anyMatch(card -> card.getActionType() == actionType);
     }
 }

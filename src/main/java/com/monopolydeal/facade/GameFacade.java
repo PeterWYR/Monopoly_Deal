@@ -16,6 +16,7 @@ import com.monopolydeal.observer.GameEventPublisher;
 import com.monopolydeal.service.ActionResolver;
 import com.monopolydeal.service.DeckFactory;
 import com.monopolydeal.service.TurnManager;
+import com.monopolydeal.service.WinChecker;
 
 import java.util.List;
 import java.util.Map;
@@ -25,18 +26,25 @@ public class GameFacade {
     private final DeckFactory deckFactory;
     private final TurnManager turnManager;
     private final ActionResolver actionResolver;
+    private final WinChecker winChecker;
     private final GameEventPublisher eventPublisher;
     private Game game;
 
     public GameFacade(DeckFactory deckFactory, TurnManager turnManager, GameEventPublisher eventPublisher) {
-        this(deckFactory, turnManager, new ActionResolver(), eventPublisher);
+        this(deckFactory, turnManager, new ActionResolver(), new WinChecker(), eventPublisher);
     }
 
     public GameFacade(DeckFactory deckFactory, TurnManager turnManager,
                       ActionResolver actionResolver, GameEventPublisher eventPublisher) {
+        this(deckFactory, turnManager, actionResolver, new WinChecker(), eventPublisher);
+    }
+
+    public GameFacade(DeckFactory deckFactory, TurnManager turnManager,
+                      ActionResolver actionResolver, WinChecker winChecker, GameEventPublisher eventPublisher) {
         this.deckFactory = deckFactory;
         this.turnManager = turnManager;
         this.actionResolver = actionResolver;
+        this.winChecker = winChecker;
         this.eventPublisher = eventPublisher;
     }
 
@@ -83,7 +91,7 @@ public class GameFacade {
 
         Player currentPlayer = game.getCurrentPlayer();
         currentPlayer.playProperty(card, color);
-        turnManager.recordAction(game);
+        finishAction(currentPlayer, 1);
         eventPublisher.publish(new GameEvent(
                 "PROPERTY_PLAYED",
                 currentPlayer.getName() + " played " + card.getName() + " to " + color));
@@ -92,18 +100,30 @@ public class GameFacade {
     public void playActionCard(ActionCard actionCard) {
         requireActionPhase();
         Objects.requireNonNull(actionCard, "actionCard");
-        if (actionCard.getActionType() == ActionType.DEBT_COLLECTOR
+        if (actionCard.getActionType() == ActionType.RENT
+                || actionCard.getActionType() == ActionType.DOUBLE_RENT
+                || actionCard.getActionType() == ActionType.HOUSE
+                || actionCard.getActionType() == ActionType.HOTEL
+                || actionCard.getActionType() == ActionType.DEBT_COLLECTOR
                 || actionCard.getActionType() == ActionType.BIRTHDAY) {
             throw new IllegalArgumentException(actionCard.getName() + " requires additional payment information");
         }
 
-        Player currentPlayer = game.getCurrentPlayer();
-        currentPlayer.removeFromHand(actionCard);
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
         actionResolver.resolve(game, actionCard);
-        turnManager.recordAction(game);
+        currentPlayer.removeFromHand(actionCard);
+        finishAction(currentPlayer, 1);
         eventPublisher.publish(new GameEvent(
                 "ACTION_PLAYED",
                 currentPlayer.getName() + " played " + actionCard.getName()));
+    }
+
+    public void playHouse(ActionCard houseCard, PropertyColor color) {
+        playImprovement(houseCard, color, ActionType.HOUSE, "HOUSE_PLAYED");
+    }
+
+    public void playHotel(ActionCard hotelCard, PropertyColor color) {
+        playImprovement(hotelCard, color, ActionType.HOTEL, "HOTEL_PLAYED");
     }
 
     public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
@@ -115,18 +135,65 @@ public class GameFacade {
             throw new IllegalArgumentException("Action card must be Debt Collector");
         }
 
-        Player currentPlayer = game.getCurrentPlayer();
-        if (!currentPlayer.getHand().contains(actionCard)) {
-            throw new IllegalArgumentException("Card is not in current player's hand");
-        }
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
         requirePlayerInGame(target);
 
         actionResolver.resolveDebtCollector(game, actionCard, target, paymentCards);
         currentPlayer.removeFromHand(actionCard);
-        turnManager.recordAction(game);
+        finishAction(currentPlayer, 1);
         eventPublisher.publish(new GameEvent(
                 "DEBT_COLLECTED",
                 currentPlayer.getName() + " collected debt from " + target.getName()));
+    }
+
+    public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
+        requireActionPhase();
+        Objects.requireNonNull(rentCard, "rentCard");
+        Objects.requireNonNull(color, "color");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(paymentCards, "paymentCards");
+        if (rentCard.getActionType() != ActionType.RENT) {
+            throw new IllegalArgumentException("Action card must be a rent card");
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(rentCard);
+        requirePlayerInGame(target);
+
+        actionResolver.resolveRent(game, rentCard, color, target, paymentCards);
+        currentPlayer.removeFromHand(rentCard);
+        finishAction(currentPlayer, 1);
+        eventPublisher.publish(new GameEvent(
+                "RENT_COLLECTED",
+                currentPlayer.getName() + " collected rent from " + target.getName()));
+    }
+
+    public void playDoubleRent(ActionCard rentCard, ActionCard doubleRentCard,
+                               PropertyColor color, Player target, List<Card> paymentCards) {
+        requireActionPhase();
+        Objects.requireNonNull(rentCard, "rentCard");
+        Objects.requireNonNull(doubleRentCard, "doubleRentCard");
+        Objects.requireNonNull(color, "color");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(paymentCards, "paymentCards");
+        if (rentCard.getActionType() != ActionType.RENT) {
+            throw new IllegalArgumentException("Action card must be a rent card");
+        }
+        if (doubleRentCard.getActionType() != ActionType.DOUBLE_RENT) {
+            throw new IllegalArgumentException("Action card must be Double The Rent");
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(rentCard);
+        requireCurrentPlayerHas(doubleRentCard);
+        requirePlayerInGame(target);
+        turnManager.requireCanRecordActions(game, 2);
+
+        actionResolver.resolveDoubleRent(game, rentCard, doubleRentCard, color, target, paymentCards);
+        currentPlayer.removeFromHand(rentCard);
+        currentPlayer.removeFromHand(doubleRentCard);
+        finishAction(currentPlayer, 2);
+        eventPublisher.publish(new GameEvent(
+                "DOUBLE_RENT_COLLECTED",
+                currentPlayer.getName() + " collected double rent from " + target.getName()));
     }
 
     public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
@@ -137,17 +204,14 @@ public class GameFacade {
             throw new IllegalArgumentException("Action card must be Birthday");
         }
 
-        Player currentPlayer = game.getCurrentPlayer();
-        if (!currentPlayer.getHand().contains(actionCard)) {
-            throw new IllegalArgumentException("Card is not in current player's hand");
-        }
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
         for (Player payer : paymentsByPlayer.keySet()) {
             requirePlayerInGame(payer);
         }
 
         actionResolver.resolveBirthday(game, actionCard, paymentsByPlayer);
         currentPlayer.removeFromHand(actionCard);
-        turnManager.recordAction(game);
+        finishAction(currentPlayer, 1);
         eventPublisher.publish(new GameEvent(
                 "BIRTHDAY_COLLECTED",
                 currentPlayer.getName() + " collected birthday payments"));
@@ -186,6 +250,43 @@ public class GameFacade {
     private void requirePlayerInGame(Player player) {
         if (!game.getPlayers().contains(player)) {
             throw new IllegalArgumentException("Target player is not in this game");
+        }
+    }
+
+    private Player requireCurrentPlayerHas(Card card) {
+        Player currentPlayer = game.getCurrentPlayer();
+        if (!currentPlayer.getHand().contains(card)) {
+            throw new IllegalArgumentException("Card is not in current player's hand");
+        }
+        return currentPlayer;
+    }
+
+    private void playImprovement(ActionCard improvementCard, PropertyColor color,
+                                 ActionType expectedType, String eventType) {
+        requireActionPhase();
+        Objects.requireNonNull(improvementCard, "improvementCard");
+        Objects.requireNonNull(color, "color");
+        if (improvementCard.getActionType() != expectedType) {
+            throw new IllegalArgumentException("Action card must be " + expectedType);
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(improvementCard);
+        currentPlayer.playImprovement(improvementCard, color);
+        finishAction(currentPlayer, 1);
+        eventPublisher.publish(new GameEvent(
+                eventType,
+                currentPlayer.getName() + " played " + improvementCard.getName() + " on " + color));
+    }
+
+    private void finishAction(Player player, int actionCount) {
+        turnManager.recordActions(game, actionCount);
+        checkWinner(player);
+    }
+
+    private void checkWinner(Player player) {
+        if (winChecker.hasWon(player)) {
+            game.finish(player);
+            eventPublisher.publish(new GameEvent("GAME_FINISHED", player.getName() + " won the game"));
         }
     }
 }

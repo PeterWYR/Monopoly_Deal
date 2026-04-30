@@ -20,6 +20,7 @@ public class Game {
     private int actionsPlayedThisTurn;
     private GameState gameState = GameState.NOT_STARTED;
     private TurnState turnState = TurnState.DRAW;
+    private Player winner;
 
     public Game(List<Player> players, Deck deck) {
         if (players == null || players.size() < 2 || players.size() > 5) {
@@ -71,6 +72,19 @@ public class Game {
 
     public void setTurnState(TurnState turnState) {
         this.turnState = Objects.requireNonNull(turnState, "turnState");
+    }
+
+    public Player getWinner() {
+        return winner;
+    }
+
+    public void finish(Player winner) {
+        if (!players.contains(winner)) {
+            throw new IllegalArgumentException("Winner must be a player in this game");
+        }
+        this.winner = Objects.requireNonNull(winner, "winner");
+        this.gameState = GameState.FINISHED;
+        this.turnState = TurnState.GAME_OVER;
     }
 
     public void moveToNextPlayer() {

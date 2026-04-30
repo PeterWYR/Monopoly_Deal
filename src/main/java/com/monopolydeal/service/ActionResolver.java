@@ -3,8 +3,11 @@ package com.monopolydeal.service;
 import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.card.RentCard;
+import com.monopolydeal.domain.card.WildRentCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
+import com.monopolydeal.domain.value.PropertyColor;
 
 import java.util.List;
 import java.util.Map;
@@ -16,13 +19,19 @@ public class ActionResolver {
     private static final int BIRTHDAY_AMOUNT = 2;
 
     private final PaymentService paymentService;
+    private final RentCalculator rentCalculator;
 
     public ActionResolver() {
-        this(new PaymentService());
+        this(new PaymentService(), new RentCalculator());
     }
 
     public ActionResolver(PaymentService paymentService) {
+        this(paymentService, new RentCalculator());
+    }
+
+    public ActionResolver(PaymentService paymentService, RentCalculator rentCalculator) {
         this.paymentService = Objects.requireNonNull(paymentService, "paymentService");
+        this.rentCalculator = Objects.requireNonNull(rentCalculator, "rentCalculator");
     }
 
     public void resolve(Game game, ActionCard actionCard) {
@@ -30,6 +39,49 @@ public class ActionResolver {
             drawForPassGo(game);
         }
         game.getDiscardPile().addLast(actionCard);
+    }
+
+    public void resolveRent(Game game, ActionCard rentCard, PropertyColor color,
+                            Player target, List<Card> paymentCards) {
+        resolveRent(game, rentCard, color, target, paymentCards, 1);
+    }
+
+    public void resolveDoubleRent(Game game, ActionCard rentCard, ActionCard doubleRentCard,
+                                  PropertyColor color, Player target, List<Card> paymentCards) {
+        Objects.requireNonNull(doubleRentCard, "doubleRentCard");
+        if (doubleRentCard.getActionType() != ActionType.DOUBLE_RENT) {
+            throw new IllegalArgumentException("Action card must be Double The Rent");
+        }
+        resolveRent(game, rentCard, color, target, paymentCards, 2);
+        game.getDiscardPile().addLast(doubleRentCard);
+    }
+
+    private void resolveRent(Game game, ActionCard rentCard, PropertyColor color,
+                             Player target, List<Card> paymentCards, int multiplier) {
+        Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(rentCard, "rentCard");
+        Objects.requireNonNull(color, "color");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(paymentCards, "paymentCards");
+        if (multiplier <= 0) {
+            throw new IllegalArgumentException("Rent multiplier must be positive");
+        }
+        if (rentCard.getActionType() != ActionType.RENT) {
+            throw new IllegalArgumentException("Action card must be a rent card");
+        }
+        if (target == game.getCurrentPlayer()) {
+            throw new IllegalArgumentException("Rent must target another player");
+        }
+        if (rentCard instanceof RentCard coloredRentCard && !coloredRentCard.canCharge(color)) {
+            throw new IllegalArgumentException("Rent card cannot charge " + color);
+        }
+        if (!(rentCard instanceof RentCard) && !(rentCard instanceof WildRentCard)) {
+            throw new IllegalArgumentException("Action card must be a rent card");
+        }
+
+        int rentAmount = rentCalculator.calculateRent(game.getCurrentPlayer(), color) * multiplier;
+        paymentService.pay(target, game.getCurrentPlayer(), rentAmount, paymentCards);
+        game.getDiscardPile().addLast(rentCard);
     }
 
     public void resolveDebtCollector(Game game, ActionCard actionCard, Player target, List<Card> paymentCards) {

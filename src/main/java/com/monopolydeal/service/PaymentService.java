@@ -1,5 +1,6 @@
 package com.monopolydeal.service;
 
+import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.PropertyColor;
@@ -19,6 +20,9 @@ public class PaymentService {
         for (Card card : paymentCards) {
             if (payer.getBank().contains(card)) {
                 payer.removeFromBank(card);
+                payee.receiveBankPayment(card);
+            } else if (payer.getBoardState().containsImprovement(card)) {
+                payer.removeFromImprovements((ActionCard) card);
                 payee.receiveBankPayment(card);
             } else {
                 PropertyColor color = payer.removeFromProperties(card);
@@ -103,11 +107,17 @@ public class PaymentService {
                 .flatMap(List::stream)
                 .mapToInt(Card::getMonetaryValue)
                 .sum();
-        return bankValue + propertyValue;
+        int improvementValue = player.getBoardState().getAllImprovements().values().stream()
+                .flatMap(List::stream)
+                .mapToInt(Card::getMonetaryValue)
+                .sum();
+        return bankValue + propertyValue + improvementValue;
     }
 
     private boolean isTabledBy(Player player, Card card) {
-        return player.getBank().contains(card) || player.getBoardState().containsProperty(card);
+        return player.getBank().contains(card)
+                || player.getBoardState().containsProperty(card)
+                || player.getBoardState().containsImprovement(card);
     }
 
     private record TransferredProperty(Card card, PropertyColor color) {

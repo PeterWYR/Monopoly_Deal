@@ -37,8 +37,25 @@ public class GameController {
         gameFacade.playActionCard(actionCard);
     }
 
+    public void playHouse(ActionCard houseCard, PropertyColor color) {
+        gameFacade.playHouse(houseCard, color);
+    }
+
+    public void playHotel(ActionCard hotelCard, PropertyColor color) {
+        gameFacade.playHotel(hotelCard, color);
+    }
+
     public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
         gameFacade.playDebtCollector(actionCard, target, paymentCards);
+    }
+
+    public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
+        gameFacade.playRent(rentCard, color, target, paymentCards);
+    }
+
+    public void playDoubleRent(ActionCard rentCard, ActionCard doubleRentCard,
+                               PropertyColor color, Player target, List<Card> paymentCards) {
+        gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target, paymentCards);
     }
 
     public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
