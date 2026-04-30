@@ -7,33 +7,69 @@ import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 
 public class TurnManager {
+    private static final int MAX_HAND_SIZE = 7;
+    private static final int MAX_ACTIONS_PER_TURN = 3;
+    private static final int INITIAL_DEAL_SIZE = 5;
+    private static final int NORMAL_DRAW_COUNT = 2;
+    private static final int EMPTY_HAND_DRAW_COUNT = 5;
+
     public void startGame(Game game) {
+        if (game.getGameState() != GameState.NOT_STARTED) {
+            throw new IllegalStateException("Game has already started");
+        }
         dealInitialHands(game);
         game.setGameState(GameState.IN_PROGRESS);
         game.setTurnState(TurnState.DRAW);
     }
 
     public void drawForTurn(Game game) {
+        requireInProgress(game);
+        if (game.getTurnState() != TurnState.DRAW) {
+            throw new IllegalStateException("Cards can only be drawn during the draw phase");
+        }
         Player currentPlayer = game.getCurrentPlayer();
-        int drawCount = currentPlayer.getHandSize() == 0 ? 5 : 2;
+        int drawCount = currentPlayer.getHandSize() == 0 ? EMPTY_HAND_DRAW_COUNT : NORMAL_DRAW_COUNT;
         drawCards(game, currentPlayer, drawCount);
         game.setTurnState(TurnState.ACTION);
     }
 
     public void recordAction(Game game) {
+        requireInProgress(game);
+        if (game.getTurnState() != TurnState.ACTION) {
+            throw new IllegalStateException("Actions can only be recorded during the action phase");
+        }
         game.incrementActionsPlayedThisTurn();
-        if (game.getActionsPlayedThisTurn() >= 3) {
+        if (game.getActionsPlayedThisTurn() >= MAX_ACTIONS_PER_TURN) {
             game.setTurnState(TurnState.DISCARD);
         }
     }
 
+    public void discardCard(Game game, Card card) {
+        requireInProgress(game);
+        if (game.getTurnState() != TurnState.DISCARD) {
+            throw new IllegalStateException("Cards can only be discarded during the discard phase");
+        }
+        Player current = game.getCurrentPlayer();
+        current.removeFromHand(card);
+        game.getDiscardPile().addLast(card);
+    }
+
     public void endTurn(Game game) {
+        requireInProgress(game);
+        if (game.getTurnState() == TurnState.DRAW) {
+            throw new IllegalStateException("Cannot end turn before drawing");
+        }
+        if (game.getCurrentPlayer().getHandSize() > MAX_HAND_SIZE) {
+            game.setTurnState(TurnState.DISCARD);
+            throw new IllegalStateException(
+                    "Must discard down to " + MAX_HAND_SIZE + " cards before ending turn");
+        }
         game.moveToNextPlayer();
     }
 
     private void dealInitialHands(Game game) {
         for (Player player : game.getPlayers()) {
-            drawCards(game, player, 5);
+            drawCards(game, player, INITIAL_DEAL_SIZE);
         }
     }
 
@@ -41,6 +77,12 @@ public class TurnManager {
         for (int i = 0; i < amount && !game.getDeck().isEmpty(); i++) {
             Card card = game.getDeck().draw();
             player.draw(card);
+        }
+    }
+
+    private void requireInProgress(Game game) {
+        if (game.getGameState() != GameState.IN_PROGRESS) {
+            throw new IllegalStateException("Game is not in progress");
         }
     }
 }

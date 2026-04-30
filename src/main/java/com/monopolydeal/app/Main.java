@@ -5,7 +5,7 @@ import com.monopolydeal.facade.GameFacade;
 import com.monopolydeal.observer.GameEventPublisher;
 import com.monopolydeal.service.DeckFactory;
 import com.monopolydeal.service.TurnManager;
-import com.monopolydeal.ui.cli.CliApplication;
+import com.monopolydeal.ui.gui.GuiApplication;
 
 public class Main {
     public static void main(String[] args) {
@@ -14,6 +14,6 @@ public class Main {
 
         GameFacade gameFacade = new GameFacade(new DeckFactory(), new TurnManager(), eventPublisher);
         GameController gameController = new GameController(gameFacade);
-        new CliApplication(gameController).runDemoGame();
+        new GuiApplication(gameController).launch();
     }
 }

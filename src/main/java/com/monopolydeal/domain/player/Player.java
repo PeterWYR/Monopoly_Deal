@@ -55,6 +55,13 @@ public abstract class Player {
         boardState.addProperty(color, card);
     }
 
+    public Card removeFromHand(Card card) {
+        if (!hand.remove(card)) {
+            throw new IllegalArgumentException("Card is not in player's hand");
+        }
+        return card;
+    }
+
     public int getHandSize() {
         return hand.size();
     }
