@@ -39,6 +39,14 @@ public class PlayerBoardState {
         return properties.values().stream().anyMatch(cards -> cards.contains(card));
     }
 
+    public PropertyColor getPropertyColor(Card card) {
+        return properties.entrySet().stream()
+                .filter(entry -> entry.getValue().contains(card))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Card is not in player's properties"));
+    }
+
     public void addImprovement(PropertyColor color, ActionCard improvement) {
         if (!isCompleteSet(color)) {
             throw new IllegalArgumentException("Improvements can only be added to complete property sets");
@@ -108,7 +116,7 @@ public class PlayerBoardState {
         return count;
     }
 
-    private boolean isCompleteSet(PropertyColor color) {
+    public boolean isCompleteSet(PropertyColor color) {
         return properties.getOrDefault(color, List.of()).size() >= color.getSetSize();
     }
 

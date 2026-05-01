@@ -3,8 +3,10 @@ package com.monopolydeal.service;
 import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.card.PropertyCard;
 import com.monopolydeal.domain.card.RentCard;
 import com.monopolydeal.domain.card.WildRentCard;
+import com.monopolydeal.domain.card.WildCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
@@ -100,6 +102,31 @@ public class ActionResolver {
         game.getDiscardPile().addLast(actionCard);
     }
 
+    public void resolveSlyDeal(Game game, ActionCard actionCard, Player target,
+                               Card stolenProperty, PropertyColor destinationColor) {
+        Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(stolenProperty, "stolenProperty");
+        Objects.requireNonNull(destinationColor, "destinationColor");
+        if (actionCard.getActionType() != ActionType.SLY_DEAL) {
+            throw new IllegalArgumentException("Action card must be Sly Deal");
+        }
+        if (target == game.getCurrentPlayer()) {
+            throw new IllegalArgumentException("Sly Deal must target another player");
+        }
+        validatePropertyDestination(stolenProperty, destinationColor);
+
+        PropertyColor sourceColor = target.getBoardState().getPropertyColor(stolenProperty);
+        if (target.getBoardState().isCompleteSet(sourceColor)) {
+            throw new IllegalArgumentException("Cannot steal from a complete property set");
+        }
+
+        target.removeFromProperties(stolenProperty);
+        game.getCurrentPlayer().receivePropertyPayment(stolenProperty, destinationColor);
+        game.getDiscardPile().addLast(actionCard);
+    }
+
     public void resolveBirthday(Game game, ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
         Objects.requireNonNull(game, "game");
         Objects.requireNonNull(actionCard, "actionCard");
@@ -130,5 +157,21 @@ public class ActionResolver {
         for (int i = 0; i < PASS_GO_DRAW_COUNT && !game.getDeck().isEmpty(); i++) {
             currentPlayer.draw(game.getDeck().draw());
         }
+    }
+
+    private void validatePropertyDestination(Card card, PropertyColor destinationColor) {
+        if (card instanceof PropertyCard propertyCard) {
+            if (propertyCard.getPropertyColor() != destinationColor) {
+                throw new IllegalArgumentException("Property card cannot be moved to " + destinationColor);
+            }
+            return;
+        }
+        if (card instanceof WildCard wildCard) {
+            if (!wildCard.supports(destinationColor)) {
+                throw new IllegalArgumentException("Wild card does not support " + destinationColor);
+            }
+            return;
+        }
+        throw new IllegalArgumentException("Sly Deal can only steal property cards");
     }
 }

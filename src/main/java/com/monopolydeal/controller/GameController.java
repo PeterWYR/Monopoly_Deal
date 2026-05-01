@@ -49,6 +49,10 @@ public class GameController {
         gameFacade.playDebtCollector(actionCard, target, paymentCards);
     }
 
+    public void playSlyDeal(ActionCard actionCard, Player target, Card stolenProperty, PropertyColor destinationColor) {
+        gameFacade.playSlyDeal(actionCard, target, stolenProperty, destinationColor);
+    }
+
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         gameFacade.playRent(rentCard, color, target, paymentCards);
     }

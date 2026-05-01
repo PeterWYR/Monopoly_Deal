@@ -105,6 +105,7 @@ public class GameFacade {
                 || actionCard.getActionType() == ActionType.HOUSE
                 || actionCard.getActionType() == ActionType.HOTEL
                 || actionCard.getActionType() == ActionType.DEBT_COLLECTOR
+                || actionCard.getActionType() == ActionType.SLY_DEAL
                 || actionCard.getActionType() == ActionType.BIRTHDAY) {
             throw new IllegalArgumentException(actionCard.getName() + " requires additional payment information");
         }
@@ -144,6 +145,27 @@ public class GameFacade {
         eventPublisher.publish(new GameEvent(
                 "DEBT_COLLECTED",
                 currentPlayer.getName() + " collected debt from " + target.getName()));
+    }
+
+    public void playSlyDeal(ActionCard actionCard, Player target, Card stolenProperty, PropertyColor destinationColor) {
+        requireActionPhase();
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(stolenProperty, "stolenProperty");
+        Objects.requireNonNull(destinationColor, "destinationColor");
+        if (actionCard.getActionType() != ActionType.SLY_DEAL) {
+            throw new IllegalArgumentException("Action card must be Sly Deal");
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
+        requirePlayerInGame(target);
+
+        actionResolver.resolveSlyDeal(game, actionCard, target, stolenProperty, destinationColor);
+        currentPlayer.removeFromHand(actionCard);
+        finishAction(currentPlayer, 1);
+        eventPublisher.publish(new GameEvent(
+                "SLY_DEAL_PLAYED",
+                currentPlayer.getName() + " stole property from " + target.getName()));
     }
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
