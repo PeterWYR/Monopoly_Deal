@@ -106,6 +106,7 @@ public class GameFacade {
                 || actionCard.getActionType() == ActionType.HOTEL
                 || actionCard.getActionType() == ActionType.DEBT_COLLECTOR
                 || actionCard.getActionType() == ActionType.SLY_DEAL
+                || actionCard.getActionType() == ActionType.FORCED_DEAL
                 || actionCard.getActionType() == ActionType.BIRTHDAY) {
             throw new IllegalArgumentException(actionCard.getName() + " requires additional payment information");
         }
@@ -166,6 +167,32 @@ public class GameFacade {
         eventPublisher.publish(new GameEvent(
                 "SLY_DEAL_PLAYED",
                 currentPlayer.getName() + " stole property from " + target.getName()));
+    }
+    public void playForcedDeal(ActionCard actionCard, Player target,
+                               Card currentPlayerProperty, PropertyColor targetDestinationColor,
+                               Card targetProperty, PropertyColor currentPlayerDestinationColor) {
+        requireActionPhase();
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(currentPlayerProperty, "currentPlayerProperty");
+        Objects.requireNonNull(targetDestinationColor, "targetDestinationColor");
+        Objects.requireNonNull(targetProperty, "targetProperty");
+        Objects.requireNonNull(currentPlayerDestinationColor, "currentPlayerDestinationColor");
+        if (actionCard.getActionType() != ActionType.FORCED_DEAL) {
+            throw new IllegalArgumentException("Action card must be Forced Deal");
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
+        requirePlayerInGame(target);
+
+        actionResolver.resolveForcedDeal(game, actionCard, target,
+                currentPlayerProperty, targetDestinationColor,
+                targetProperty, currentPlayerDestinationColor);
+        currentPlayer.removeFromHand(actionCard);
+        finishAction(currentPlayer, 1);
+        eventPublisher.publish(new GameEvent(
+                "FORCED_DEAL_PLAYED",
+                currentPlayer.getName() + " exchanged property with " + target.getName()));
     }
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {

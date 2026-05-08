@@ -99,6 +99,50 @@ class ActionResolverTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new ActionResolver().resolveSlyDeal(game, slyDeal, target, first, PropertyColor.DARK_BLUE));
     }
+    @Test
+    void shouldExchangeNonCompleteSetPropertiesWhenResolvingForcedDeal() {
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Game game = gameWithDeck(List.of());
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        PropertyCard currentProperty = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        PropertyCard targetProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        currentPlayer.draw(currentProperty);
+        currentPlayer.playProperty(currentProperty, PropertyColor.DARK_BLUE);
+        target.draw(targetProperty);
+        target.playProperty(targetProperty, PropertyColor.GREEN);
+
+        new ActionResolver().resolveForcedDeal(game, forcedDeal, target,
+                currentProperty, PropertyColor.DARK_BLUE,
+                targetProperty, PropertyColor.GREEN);
+
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.GREEN).contains(targetProperty));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(currentProperty));
+        assertTrue(game.getDiscardPile().contains(forcedDeal));
+    }
+
+    @Test
+    void shouldRejectForcedDealFromCompletePropertySet() {
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Game game = gameWithDeck(List.of());
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        PropertyCard currentFirst = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        PropertyCard currentSecond = new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE);
+        PropertyCard targetProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        currentPlayer.draw(currentFirst);
+        currentPlayer.playProperty(currentFirst, PropertyColor.DARK_BLUE);
+        currentPlayer.draw(currentSecond);
+        currentPlayer.playProperty(currentSecond, PropertyColor.DARK_BLUE);
+        target.draw(targetProperty);
+        target.playProperty(targetProperty, PropertyColor.GREEN);
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new ActionResolver().resolveForcedDeal(game, forcedDeal, target,
+                        currentFirst, PropertyColor.DARK_BLUE,
+                        targetProperty, PropertyColor.GREEN));
+    }
+
 
     @Test
     void shouldCollectRentFromTargetForSelectedColor() {

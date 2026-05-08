@@ -126,6 +126,39 @@ public class ActionResolver {
         game.getCurrentPlayer().receivePropertyPayment(stolenProperty, destinationColor);
         game.getDiscardPile().addLast(actionCard);
     }
+    public void resolveForcedDeal(Game game, ActionCard actionCard, Player target,
+                                  Card currentPlayerProperty, PropertyColor targetDestinationColor,
+                                  Card targetProperty, PropertyColor currentPlayerDestinationColor) {
+        Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(currentPlayerProperty, "currentPlayerProperty");
+        Objects.requireNonNull(targetDestinationColor, "targetDestinationColor");
+        Objects.requireNonNull(targetProperty, "targetProperty");
+        Objects.requireNonNull(currentPlayerDestinationColor, "currentPlayerDestinationColor");
+        if (actionCard.getActionType() != ActionType.FORCED_DEAL) {
+            throw new IllegalArgumentException("Action card must be Forced Deal");
+        }
+        Player currentPlayer = game.getCurrentPlayer();
+        if (target == currentPlayer) {
+            throw new IllegalArgumentException("Forced Deal must target another player");
+        }
+        validatePropertyDestination(currentPlayerProperty, targetDestinationColor);
+        validatePropertyDestination(targetProperty, currentPlayerDestinationColor);
+
+        PropertyColor currentPlayerSourceColor = currentPlayer.getBoardState().getPropertyColor(currentPlayerProperty);
+        PropertyColor targetSourceColor = target.getBoardState().getPropertyColor(targetProperty);
+        if (currentPlayer.getBoardState().isCompleteSet(currentPlayerSourceColor)
+                || target.getBoardState().isCompleteSet(targetSourceColor)) {
+            throw new IllegalArgumentException("Cannot exchange property from a complete property set");
+        }
+
+        currentPlayer.removeFromProperties(currentPlayerProperty);
+        target.removeFromProperties(targetProperty);
+        target.receivePropertyPayment(currentPlayerProperty, targetDestinationColor);
+        currentPlayer.receivePropertyPayment(targetProperty, currentPlayerDestinationColor);
+        game.getDiscardPile().addLast(actionCard);
+    }
 
     public void resolveBirthday(Game game, ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
         Objects.requireNonNull(game, "game");

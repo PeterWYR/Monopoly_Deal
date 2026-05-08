@@ -462,6 +462,131 @@ class GameFacadeTest {
         assertEquals(currentPlayer, game.getWinner());
         assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(finalUtility));
     }
+    @Test
+    void shouldPlayForcedDealAndExchangePropertiesWithTarget() {
+        List<GameEvent> events = new ArrayList<>();
+        GameFacade facade = facade(events);
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Card currentProperty = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        Card targetProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        currentPlayer.draw(forcedDeal);
+        currentPlayer.draw(currentProperty);
+        currentPlayer.playProperty(currentProperty, PropertyColor.DARK_BLUE);
+        target.draw(targetProperty);
+        target.playProperty(targetProperty, PropertyColor.GREEN);
+
+        facade.playForcedDeal(forcedDeal, target,
+                currentProperty, PropertyColor.DARK_BLUE,
+                targetProperty, PropertyColor.GREEN);
+
+        assertFalse(currentPlayer.getHand().contains(forcedDeal));
+        assertTrue(game.getDiscardPile().contains(forcedDeal));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.GREEN).contains(targetProperty));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(currentProperty));
+        assertEquals(1, game.getActionsPlayedThisTurn());
+        assertTrue(events.stream().anyMatch(event -> event.type().equals("FORCED_DEAL_PLAYED")));
+    }
+
+    @Test
+    void shouldRejectForcedDealThroughUntargetedActionMethod() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        currentPlayer.draw(forcedDeal);
+
+        assertThrows(IllegalArgumentException.class, () -> facade.playActionCard(forcedDeal));
+
+        assertTrue(currentPlayer.getHand().contains(forcedDeal));
+        assertFalse(game.getDiscardPile().contains(forcedDeal));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldRejectForcedDealFromCompleteSetWithoutChangingState() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Card currentFirst = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        Card currentSecond = new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE);
+        Card targetProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        currentPlayer.draw(forcedDeal);
+        currentPlayer.draw(currentFirst);
+        currentPlayer.playProperty(currentFirst, PropertyColor.DARK_BLUE);
+        currentPlayer.draw(currentSecond);
+        currentPlayer.playProperty(currentSecond, PropertyColor.DARK_BLUE);
+        target.draw(targetProperty);
+        target.playProperty(targetProperty, PropertyColor.GREEN);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> facade.playForcedDeal(forcedDeal, target,
+                        currentFirst, PropertyColor.DARK_BLUE,
+                        targetProperty, PropertyColor.GREEN));
+
+        assertTrue(currentPlayer.getHand().contains(forcedDeal));
+        assertFalse(game.getDiscardPile().contains(forcedDeal));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(currentFirst));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(currentSecond));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.GREEN).contains(targetProperty));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldRejectForcedDealToUnsupportedPropertyColorWithoutChangingState() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Card currentProperty = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        Card targetProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        currentPlayer.draw(forcedDeal);
+        currentPlayer.draw(currentProperty);
+        currentPlayer.playProperty(currentProperty, PropertyColor.DARK_BLUE);
+        target.draw(targetProperty);
+        target.playProperty(targetProperty, PropertyColor.GREEN);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> facade.playForcedDeal(forcedDeal, target,
+                        currentProperty, PropertyColor.GREEN,
+                        targetProperty, PropertyColor.GREEN));
+
+        assertTrue(currentPlayer.getHand().contains(forcedDeal));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(currentProperty));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.GREEN).contains(targetProperty));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldFinishGameWhenForcedDealReceivesThirdCompleteSetProperty() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        completeTwoSetsAndOneUtility(currentPlayer);
+        ActionCard forcedDeal = new ActionCard("Forced Deal", 3, ActionType.FORCED_DEAL);
+        Card offeredProperty = new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN);
+        Card finalUtility = new PropertyCard("Water Works", 2, PropertyColor.UTILITY);
+        currentPlayer.draw(forcedDeal);
+        currentPlayer.draw(offeredProperty);
+        currentPlayer.playProperty(offeredProperty, PropertyColor.GREEN);
+        target.draw(finalUtility);
+        target.playProperty(finalUtility, PropertyColor.UTILITY);
+
+        facade.playForcedDeal(forcedDeal, target,
+                offeredProperty, PropertyColor.GREEN,
+                finalUtility, PropertyColor.UTILITY);
+
+        assertEquals(GameState.FINISHED, game.getGameState());
+        assertEquals(TurnState.GAME_OVER, game.getTurnState());
+        assertEquals(currentPlayer, game.getWinner());
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(finalUtility));
+    }
 
     @Test
     void shouldPlayRentAndCollectCalculatedPaymentFromTarget() {
