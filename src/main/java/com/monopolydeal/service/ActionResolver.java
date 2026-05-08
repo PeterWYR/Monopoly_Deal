@@ -160,6 +160,30 @@ public class ActionResolver {
         game.getDiscardPile().addLast(actionCard);
     }
 
+    public void resolveDealBreaker(Game game, ActionCard actionCard, Player target, PropertyColor color) {
+        Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(color, "color");
+        if (actionCard.getActionType() != ActionType.DEAL_BREAKER) {
+            throw new IllegalArgumentException("Action card must be Deal Breaker");
+        }
+        Player currentPlayer = game.getCurrentPlayer();
+        if (target == currentPlayer) {
+            throw new IllegalArgumentException("Deal Breaker must target another player");
+        }
+        if (!target.getBoardState().isCompleteSet(color)) {
+            throw new IllegalArgumentException("Deal Breaker can only take a complete property set");
+        }
+
+        List<Card> properties = target.getBoardState().removePropertySet(color);
+        List<ActionCard> improvements = target.getBoardState().removeImprovements(color);
+        properties.forEach(card -> currentPlayer.receivePropertyPayment(card, color));
+        improvements.forEach(improvement -> currentPlayer.getBoardState().addImprovement(color, improvement));
+        game.getDiscardPile().addLast(actionCard);
+    }
+
+
     public void resolveBirthday(Game game, ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
         Objects.requireNonNull(game, "game");
         Objects.requireNonNull(actionCard, "actionCard");

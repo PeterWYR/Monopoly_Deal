@@ -107,6 +107,7 @@ public class GameFacade {
                 || actionCard.getActionType() == ActionType.DEBT_COLLECTOR
                 || actionCard.getActionType() == ActionType.SLY_DEAL
                 || actionCard.getActionType() == ActionType.FORCED_DEAL
+                || actionCard.getActionType() == ActionType.DEAL_BREAKER
                 || actionCard.getActionType() == ActionType.BIRTHDAY) {
             throw new IllegalArgumentException(actionCard.getName() + " requires additional payment information");
         }
@@ -194,6 +195,27 @@ public class GameFacade {
                 "FORCED_DEAL_PLAYED",
                 currentPlayer.getName() + " exchanged property with " + target.getName()));
     }
+
+    public void playDealBreaker(ActionCard actionCard, Player target, PropertyColor color) {
+        requireActionPhase();
+        Objects.requireNonNull(actionCard, "actionCard");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(color, "color");
+        if (actionCard.getActionType() != ActionType.DEAL_BREAKER) {
+            throw new IllegalArgumentException("Action card must be Deal Breaker");
+        }
+
+        Player currentPlayer = requireCurrentPlayerHas(actionCard);
+        requirePlayerInGame(target);
+
+        actionResolver.resolveDealBreaker(game, actionCard, target, color);
+        currentPlayer.removeFromHand(actionCard);
+        finishAction(currentPlayer, 1);
+        eventPublisher.publish(new GameEvent(
+                "DEAL_BREAKER_PLAYED",
+                currentPlayer.getName() + " took a complete property set from " + target.getName()));
+    }
+
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         requireActionPhase();

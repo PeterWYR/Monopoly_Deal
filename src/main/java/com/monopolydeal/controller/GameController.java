@@ -59,6 +59,9 @@ public class GameController {
                 currentPlayerProperty, targetDestinationColor,
                 targetProperty, currentPlayerDestinationColor);
     }
+    public void playDealBreaker(ActionCard actionCard, Player target, PropertyColor color) {
+        gameFacade.playDealBreaker(actionCard, target, color);
+    }
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         gameFacade.playRent(rentCard, color, target, paymentCards);

@@ -143,6 +143,44 @@ class ActionResolverTest {
                         targetProperty, PropertyColor.GREEN));
     }
 
+    @Test
+    void shouldTakeCompleteSetWhenResolvingDealBreaker() {
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        Game game = gameWithDeck(List.of());
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        PropertyCard first = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        PropertyCard second = new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE);
+        ActionCard house = new ActionCard("House", 3, ActionType.HOUSE);
+        target.draw(first);
+        target.playProperty(first, PropertyColor.DARK_BLUE);
+        target.draw(second);
+        target.playProperty(second, PropertyColor.DARK_BLUE);
+        target.getBoardState().addImprovement(PropertyColor.DARK_BLUE, house);
+
+        new ActionResolver().resolveDealBreaker(game, dealBreaker, target, PropertyColor.DARK_BLUE);
+
+        assertTrue(target.getBoardState().getProperties(PropertyColor.DARK_BLUE).isEmpty());
+        assertTrue(target.getBoardState().getImprovements(PropertyColor.DARK_BLUE).isEmpty());
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(first));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(second));
+        assertTrue(currentPlayer.getBoardState().getImprovements(PropertyColor.DARK_BLUE).contains(house));
+        assertTrue(game.getDiscardPile().contains(dealBreaker));
+    }
+
+    @Test
+    void shouldRejectDealBreakerForIncompleteSet() {
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        Game game = gameWithDeck(List.of());
+        Player target = game.getPlayers().get(1);
+        PropertyCard property = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        target.draw(property);
+        target.playProperty(property, PropertyColor.DARK_BLUE);
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new ActionResolver().resolveDealBreaker(game, dealBreaker, target, PropertyColor.DARK_BLUE));
+    }
+
 
     @Test
     void shouldCollectRentFromTargetForSelectedColor() {

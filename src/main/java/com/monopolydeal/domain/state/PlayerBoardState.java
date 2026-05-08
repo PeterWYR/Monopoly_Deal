@@ -34,6 +34,12 @@ public class PlayerBoardState {
         }
         return entry.getKey();
     }
+    public List<Card> removePropertySet(PropertyColor color) {
+        if (!isCompleteSet(color)) {
+            throw new IllegalArgumentException("Property set is not complete");
+        }
+        return List.copyOf(properties.remove(color));
+    }
 
     public boolean containsProperty(Card card) {
         return properties.values().stream().anyMatch(cards -> cards.contains(card));
@@ -80,6 +86,10 @@ public class PlayerBoardState {
             improvements.remove(entry.getKey());
         }
         return entry.getKey();
+    }
+    public List<ActionCard> removeImprovements(PropertyColor color) {
+        List<ActionCard> removed = improvements.remove(color);
+        return List.copyOf(removed == null ? List.of() : removed);
     }
 
     public boolean containsImprovement(Card card) {

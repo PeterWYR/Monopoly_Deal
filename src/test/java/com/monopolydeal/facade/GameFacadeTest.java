@@ -589,6 +589,103 @@ class GameFacadeTest {
     }
 
     @Test
+    void shouldPlayDealBreakerAndTakeCompleteSetWithImprovements() {
+        List<GameEvent> events = new ArrayList<>();
+        GameFacade facade = facade(events);
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        Card first = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        Card second = new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE);
+        ActionCard house = new ActionCard("House", 3, ActionType.HOUSE);
+        ActionCard hotel = new ActionCard("Hotel", 4, ActionType.HOTEL);
+        currentPlayer.draw(dealBreaker);
+        target.draw(first);
+        target.playProperty(first, PropertyColor.DARK_BLUE);
+        target.draw(second);
+        target.playProperty(second, PropertyColor.DARK_BLUE);
+        target.getBoardState().addImprovement(PropertyColor.DARK_BLUE, house);
+        target.getBoardState().addImprovement(PropertyColor.DARK_BLUE, hotel);
+
+        facade.playDealBreaker(dealBreaker, target, PropertyColor.DARK_BLUE);
+
+        assertFalse(currentPlayer.getHand().contains(dealBreaker));
+        assertTrue(game.getDiscardPile().contains(dealBreaker));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.DARK_BLUE).isEmpty());
+        assertTrue(target.getBoardState().getImprovements(PropertyColor.DARK_BLUE).isEmpty());
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(first));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(second));
+        assertTrue(currentPlayer.getBoardState().getImprovements(PropertyColor.DARK_BLUE).contains(house));
+        assertTrue(currentPlayer.getBoardState().getImprovements(PropertyColor.DARK_BLUE).contains(hotel));
+        assertEquals(1, game.getActionsPlayedThisTurn());
+        assertTrue(events.stream().anyMatch(event -> event.type().equals("DEAL_BREAKER_PLAYED")));
+    }
+
+    @Test
+    void shouldRejectDealBreakerThroughUntargetedActionMethod() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        currentPlayer.draw(dealBreaker);
+
+        assertThrows(IllegalArgumentException.class, () -> facade.playActionCard(dealBreaker));
+
+        assertTrue(currentPlayer.getHand().contains(dealBreaker));
+        assertFalse(game.getDiscardPile().contains(dealBreaker));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldRejectDealBreakerForIncompleteSetWithoutChangingState() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        Card property = new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE);
+        currentPlayer.draw(dealBreaker);
+        target.draw(property);
+        target.playProperty(property, PropertyColor.DARK_BLUE);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> facade.playDealBreaker(dealBreaker, target, PropertyColor.DARK_BLUE));
+
+        assertTrue(currentPlayer.getHand().contains(dealBreaker));
+        assertFalse(game.getDiscardPile().contains(dealBreaker));
+        assertTrue(target.getBoardState().getProperties(PropertyColor.DARK_BLUE).contains(property));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.DARK_BLUE).isEmpty());
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldFinishGameWhenDealBreakerTakesThirdCompleteSet() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        completeTwoSetsAndOneUtility(currentPlayer);
+        ActionCard dealBreaker = new ActionCard("Deal Breaker", 5, ActionType.DEAL_BREAKER);
+        Card first = new PropertyCard("Electric Company", 2, PropertyColor.UTILITY);
+        Card second = new PropertyCard("Water Works", 2, PropertyColor.UTILITY);
+        currentPlayer.draw(dealBreaker);
+        target.draw(first);
+        target.playProperty(first, PropertyColor.UTILITY);
+        target.draw(second);
+        target.playProperty(second, PropertyColor.UTILITY);
+
+        facade.playDealBreaker(dealBreaker, target, PropertyColor.UTILITY);
+
+        assertEquals(GameState.FINISHED, game.getGameState());
+        assertEquals(TurnState.GAME_OVER, game.getTurnState());
+        assertEquals(currentPlayer, game.getWinner());
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(first));
+        assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(second));
+    }
+
+
+    @Test
     void shouldPlayRentAndCollectCalculatedPaymentFromTarget() {
         List<GameEvent> events = new ArrayList<>();
         GameFacade facade = facade(events);
