@@ -96,7 +96,6 @@ public class TurnManager {
         }
     }
 
-    //add testing context
     private void requireInProgress(Game game) {
         if (game.getGameState() != GameState.IN_PROGRESS) {
             throw new IllegalStateException("Game is not in progress");
