@@ -108,6 +108,7 @@ public class GameFacade {
                 || actionCard.getActionType() == ActionType.SLY_DEAL
                 || actionCard.getActionType() == ActionType.FORCED_DEAL
                 || actionCard.getActionType() == ActionType.DEAL_BREAKER
+                || actionCard.getActionType() == ActionType.JUST_SAY_NO
                 || actionCard.getActionType() == ActionType.BIRTHDAY) {
             throw new IllegalArgumentException(actionCard.getName() + " requires additional payment information");
         }
@@ -216,6 +217,36 @@ public class GameFacade {
                 currentPlayer.getName() + " took a complete property set from " + target.getName()));
     }
 
+    public void playJustSayNo(ActionCard canceledActionCard, Player responder, ActionCard justSayNoCard) {
+        requireActionPhase();
+        Objects.requireNonNull(canceledActionCard, "canceledActionCard");
+        Objects.requireNonNull(responder, "responder");
+        Objects.requireNonNull(justSayNoCard, "justSayNoCard");
+        if (!isCancelableAction(canceledActionCard.getActionType())) {
+            throw new IllegalArgumentException("Action card cannot be cancelled by Just Say No");
+        }
+
+        cancelWithJustSayNo(List.of(canceledActionCard), responder, justSayNoCard, 1);
+    }
+
+    public void playDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard,
+                                            Player responder, ActionCard justSayNoCard) {
+        requireActionPhase();
+        Objects.requireNonNull(rentCard, "rentCard");
+        Objects.requireNonNull(doubleRentCard, "doubleRentCard");
+        Objects.requireNonNull(responder, "responder");
+        Objects.requireNonNull(justSayNoCard, "justSayNoCard");
+        if (rentCard.getActionType() != ActionType.RENT) {
+            throw new IllegalArgumentException("Action card must be a rent card");
+        }
+        if (doubleRentCard.getActionType() != ActionType.DOUBLE_RENT) {
+            throw new IllegalArgumentException("Action card must be Double The Rent");
+        }
+
+        cancelWithJustSayNo(List.of(rentCard, doubleRentCard), responder, justSayNoCard, 2);
+    }
+
+
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         requireActionPhase();
@@ -318,6 +349,7 @@ public class GameFacade {
         throw new IllegalArgumentException("Only property and wild property cards can be played as properties");
     }
 
+
     private void requirePlayerInGame(Player player) {
         if (!game.getPlayers().contains(player)) {
             throw new IllegalArgumentException("Target player is not in this game");
@@ -347,6 +379,44 @@ public class GameFacade {
         eventPublisher.publish(new GameEvent(
                 eventType,
                 currentPlayer.getName() + " played " + improvementCard.getName() + " on " + color));
+    }
+    private void cancelWithJustSayNo(List<ActionCard> canceledActionCards,
+                                     Player responder, ActionCard justSayNoCard, int actionCount) {
+        Player currentPlayer = game.getCurrentPlayer();
+        if (responder == currentPlayer) {
+            throw new IllegalArgumentException("Current player cannot cancel their own action");
+        }
+        requirePlayerInGame(responder);
+        if (justSayNoCard.getActionType() != ActionType.JUST_SAY_NO) {
+            throw new IllegalArgumentException("Reaction card must be Just Say No");
+        }
+        for (ActionCard actionCard : canceledActionCards) {
+            requireCurrentPlayerHas(actionCard);
+        }
+        if (!responder.getHand().contains(justSayNoCard)) {
+            throw new IllegalArgumentException("Just Say No card is not in responder's hand");
+        }
+        turnManager.requireCanRecordActions(game, actionCount);
+
+        for (ActionCard actionCard : canceledActionCards) {
+            currentPlayer.removeFromHand(actionCard);
+            game.getDiscardPile().addLast(actionCard);
+        }
+        responder.removeFromHand(justSayNoCard);
+        game.getDiscardPile().addLast(justSayNoCard);
+        finishAction(currentPlayer, actionCount);
+        eventPublisher.publish(new GameEvent(
+                "JUST_SAY_NO_PLAYED",
+                responder.getName() + " cancelled " + currentPlayer.getName() + "'s action"));
+    }
+
+    private boolean isCancelableAction(ActionType actionType) {
+        return actionType == ActionType.RENT
+                || actionType == ActionType.BIRTHDAY
+                || actionType == ActionType.DEBT_COLLECTOR
+                || actionType == ActionType.SLY_DEAL
+                || actionType == ActionType.FORCED_DEAL
+                || actionType == ActionType.DEAL_BREAKER;
     }
 
     private void finishAction(Player player, int actionCount) {

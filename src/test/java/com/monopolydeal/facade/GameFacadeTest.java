@@ -358,6 +358,67 @@ class GameFacadeTest {
     }
 
     @Test
+    void shouldCancelDebtCollectorWithJustSayNo() {
+        List<GameEvent> events = new ArrayList<>();
+        GameFacade facade = facade(events);
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard debtCollector = new ActionCard("Debt Collector", 3, ActionType.DEBT_COLLECTOR);
+        ActionCard justSayNo = new ActionCard("Just Say No", 4, ActionType.JUST_SAY_NO);
+        Card payment = new MoneyCard("Money 5M", 5);
+        currentPlayer.draw(debtCollector);
+        target.draw(justSayNo);
+        target.draw(payment);
+        target.bank(payment);
+
+        facade.playJustSayNo(debtCollector, target, justSayNo);
+
+        assertFalse(currentPlayer.getHand().contains(debtCollector));
+        assertFalse(target.getHand().contains(justSayNo));
+        assertTrue(game.getDiscardPile().contains(debtCollector));
+        assertTrue(game.getDiscardPile().contains(justSayNo));
+        assertTrue(target.getBank().contains(payment));
+        assertFalse(currentPlayer.getBank().contains(payment));
+        assertEquals(1, game.getActionsPlayedThisTurn());
+        assertTrue(events.stream().anyMatch(event -> event.type().equals("JUST_SAY_NO_PLAYED")));
+    }
+
+    @Test
+    void shouldRejectJustSayNoThroughUntargetedActionMethod() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        ActionCard justSayNo = new ActionCard("Just Say No", 4, ActionType.JUST_SAY_NO);
+        currentPlayer.draw(justSayNo);
+
+        assertThrows(IllegalArgumentException.class, () -> facade.playActionCard(justSayNo));
+
+        assertTrue(currentPlayer.getHand().contains(justSayNo));
+        assertFalse(game.getDiscardPile().contains(justSayNo));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+    @Test
+    void shouldRejectJustSayNoWhenResponderDoesNotHaveCardWithoutChangingState() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        ActionCard debtCollector = new ActionCard("Debt Collector", 3, ActionType.DEBT_COLLECTOR);
+        ActionCard justSayNo = new ActionCard("Just Say No", 4, ActionType.JUST_SAY_NO);
+        currentPlayer.draw(debtCollector);
+
+        assertThrows(IllegalArgumentException.class, () -> facade.playJustSayNo(debtCollector, target, justSayNo));
+
+        assertTrue(currentPlayer.getHand().contains(debtCollector));
+        assertFalse(game.getDiscardPile().contains(debtCollector));
+        assertFalse(game.getDiscardPile().contains(justSayNo));
+        assertEquals(0, game.getActionsPlayedThisTurn());
+    }
+
+
+    @Test
     void shouldPlaySlyDealAndStealPropertyFromTarget() {
         List<GameEvent> events = new ArrayList<>();
         GameFacade facade = facade(events);
@@ -775,6 +836,38 @@ class GameFacadeTest {
         assertTrue(target.getBank().isEmpty());
         assertEquals(2, game.getActionsPlayedThisTurn());
         assertTrue(events.stream().anyMatch(event -> event.type().equals("DOUBLE_RENT_COLLECTED")));
+    }
+
+    @Test
+    void shouldCancelDoubleRentWithJustSayNoAndConsumeTwoActions() {
+        GameFacade facade = facade();
+        Game game = startActionTurn(facade);
+        Player currentPlayer = game.getCurrentPlayer();
+        Player target = game.getPlayers().get(1);
+        RentCard rentCard = new RentCard("Dark Blue / Green Rent", 1,
+                Set.of(PropertyColor.DARK_BLUE, PropertyColor.GREEN));
+        ActionCard doubleRent = new ActionCard("Double The Rent", 1, ActionType.DOUBLE_RENT);
+        ActionCard justSayNo = new ActionCard("Just Say No", 4, ActionType.JUST_SAY_NO);
+        Card payment = new MoneyCard("Money 10M", 10);
+        currentPlayer.draw(rentCard);
+        currentPlayer.draw(doubleRent);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE),
+                PropertyColor.DARK_BLUE);
+        target.draw(justSayNo);
+        target.draw(payment);
+        target.bank(payment);
+
+        facade.playDoubleRentWithJustSayNo(rentCard, doubleRent, target, justSayNo);
+
+        assertFalse(currentPlayer.getHand().contains(rentCard));
+        assertFalse(currentPlayer.getHand().contains(doubleRent));
+        assertFalse(target.getHand().contains(justSayNo));
+        assertTrue(game.getDiscardPile().contains(rentCard));
+        assertTrue(game.getDiscardPile().contains(doubleRent));
+        assertTrue(game.getDiscardPile().contains(justSayNo));
+        assertTrue(target.getBank().contains(payment));
+        assertFalse(currentPlayer.getBank().contains(payment));
+        assertEquals(2, game.getActionsPlayedThisTurn());
     }
 
     @Test

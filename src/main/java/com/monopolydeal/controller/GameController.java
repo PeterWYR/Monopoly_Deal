@@ -59,8 +59,18 @@ public class GameController {
                 currentPlayerProperty, targetDestinationColor,
                 targetProperty, currentPlayerDestinationColor);
     }
+
     public void playDealBreaker(ActionCard actionCard, Player target, PropertyColor color) {
         gameFacade.playDealBreaker(actionCard, target, color);
+    }
+
+    public void playJustSayNo(ActionCard canceledActionCard, Player responder, ActionCard justSayNoCard) {
+        gameFacade.playJustSayNo(canceledActionCard, responder, justSayNoCard);
+    }
+
+    public void playDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard,
+                                            Player responder, ActionCard justSayNoCard) {
+        gameFacade.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard);
     }
 
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
