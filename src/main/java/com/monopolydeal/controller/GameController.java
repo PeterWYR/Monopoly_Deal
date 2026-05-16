@@ -21,6 +21,10 @@ public class GameController {
         return gameFacade.startNewGame(playerNames);
     }
 
+    public Game getGame() {
+        return gameFacade.getGame();
+    }
+
     public void drawForCurrentPlayer() {
         gameFacade.drawForCurrentPlayer();
     }

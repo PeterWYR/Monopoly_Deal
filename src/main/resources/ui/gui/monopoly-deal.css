@@ -1,0 +1,286 @@
+.app-root {
+    -fx-font-family: "Avenir Next", "Inter", "SF Pro Display", Arial, sans-serif;
+    -fx-background-color: linear-gradient(to bottom right, #12372f, #1b4c3d 46%, #e8d8a8);
+}
+
+.start-screen {
+    -fx-background-color:
+            radial-gradient(center 20% 20%, radius 70%, rgba(255,255,255,0.20), transparent),
+            linear-gradient(to bottom right, #0f332d, #175242 58%, #e0be68);
+}
+
+.hero-panel {
+    -fx-max-width: 760;
+}
+
+.hero-title {
+    -fx-font-size: 64;
+    -fx-font-weight: 900;
+    -fx-text-fill: white;
+}
+
+.hero-subtitle {
+    -fx-font-size: 18;
+    -fx-text-fill: rgba(255,255,255,0.82);
+    -fx-max-width: 620;
+}
+
+.player-field {
+    -fx-pref-width: 190;
+    -fx-min-height: 44;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-border-color: rgba(255,255,255,0.32);
+    -fx-background-color: rgba(255,255,255,0.14);
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: rgba(255,255,255,0.58);
+}
+
+.top-bar {
+    -fx-background-color: rgba(10, 31, 28, 0.92);
+    -fx-border-color: rgba(255,255,255,0.10);
+    -fx-border-width: 0 0 1 0;
+}
+
+.app-title {
+    -fx-font-size: 28;
+    -fx-font-weight: 900;
+    -fx-text-fill: white;
+}
+
+.status-pill {
+    -fx-padding: 7 12;
+    -fx-background-color: rgba(255,255,255,0.12);
+    -fx-background-radius: 999;
+    -fx-text-fill: #f3ead0;
+    -fx-font-size: 12;
+    -fx-font-weight: 700;
+}
+
+.side-panel,
+.event-panel {
+    -fx-background-color: rgba(255,255,255,0.92);
+    -fx-border-color: rgba(14,43,37,0.12);
+}
+
+.table-scroll,
+.event-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+
+.table-surface {
+    -fx-background-color: rgba(236, 227, 201, 0.82);
+}
+
+.player-board {
+    -fx-padding: 16;
+    -fx-background-color: rgba(255,255,255,0.82);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: rgba(20, 54, 48, 0.12);
+}
+
+.hand-dock {
+    -fx-background-color: rgba(11, 32, 29, 0.95);
+    -fx-border-color: rgba(255,255,255,0.12);
+    -fx-border-width: 1 0 0 0;
+}
+
+.hand-pane {
+    -fx-min-height: 150;
+}
+
+.section-title {
+    -fx-font-size: 13;
+    -fx-font-weight: 900;
+    -fx-text-fill: #24443d;
+    -fx-letter-spacing: 0;
+}
+
+.player-name {
+    -fx-font-size: 19;
+    -fx-font-weight: 900;
+    -fx-text-fill: #14352f;
+}
+
+.avatar {
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-alignment: center;
+    -fx-background-radius: 999;
+    -fx-background-color: #d71f32;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+}
+
+.metric {
+    -fx-padding: 8 10;
+    -fx-background-color: rgba(20, 54, 48, 0.08);
+    -fx-background-radius: 7;
+}
+
+.metric-key {
+    -fx-text-fill: #56716a;
+    -fx-font-size: 12;
+    -fx-font-weight: 800;
+}
+
+.metric-value {
+    -fx-text-fill: #14352f;
+    -fx-font-size: 14;
+    -fx-font-weight: 900;
+}
+
+.primary-button,
+.secondary-button,
+.action-button {
+    -fx-cursor: hand;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-font-weight: 900;
+}
+
+.primary-button {
+    -fx-background-color: #d71f32;
+    -fx-text-fill: white;
+}
+
+.large-button {
+    -fx-min-height: 48;
+    -fx-padding: 0 24;
+    -fx-font-size: 15;
+}
+
+.secondary-button {
+    -fx-background-color: rgba(255,255,255,0.12);
+    -fx-text-fill: white;
+    -fx-border-color: rgba(255,255,255,0.18);
+}
+
+.action-button {
+    -fx-min-width: 104;
+    -fx-min-height: 38;
+    -fx-background-color: #f3d46b;
+    -fx-text-fill: #18362f;
+}
+
+.action-button:hover,
+.primary-button:hover {
+    -fx-opacity: 0.88;
+}
+
+.game-card {
+    -fx-pref-width: 118;
+    -fx-pref-height: 142;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 2;
+    -fx-border-color: rgba(8, 28, 25, 0.18);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 12, 0.22, 0, 4);
+}
+
+.hand-card {
+    -fx-cursor: hand;
+}
+
+.hand-card:hover {
+    -fx-translate-y: -6;
+}
+
+.selected-card {
+    -fx-border-color: #f4d35e;
+    -fx-effect: dropshadow(gaussian, rgba(244,211,94,0.72), 18, 0.35, 0, 0);
+}
+
+.card-body {
+    -fx-padding: 10;
+}
+
+.card-type {
+    -fx-font-size: 10;
+    -fx-font-weight: 900;
+    -fx-text-fill: rgba(20, 38, 35, 0.62);
+}
+
+.card-name {
+    -fx-font-size: 14;
+    -fx-font-weight: 900;
+    -fx-text-fill: #142c27;
+}
+
+.card-value {
+    -fx-font-size: 18;
+    -fx-font-weight: 900;
+    -fx-text-fill: #d71f32;
+}
+
+.money {
+    -fx-background-color: linear-gradient(to bottom, #e8f5cf, #b4d36f);
+}
+
+.property {
+    -fx-background-color: linear-gradient(to bottom, #f7fbff, #b8d4ea);
+}
+
+.wild-property {
+    -fx-background-color: linear-gradient(to bottom right, #f9e27d, #72c0a2 48%, #5b7dd8);
+}
+
+.action {
+    -fx-background-color: linear-gradient(to bottom, #ffe4e7, #f4a0aa);
+}
+
+.mini-card-flow .game-card {
+    -fx-pref-width: 86;
+    -fx-pref-height: 104;
+}
+
+.mini-card-flow .card-name {
+    -fx-font-size: 11;
+}
+
+.mini-card-flow .card-value {
+    -fx-font-size: 14;
+}
+
+.property-grid {
+    -fx-spacing: 8;
+}
+
+.color-chip {
+    -fx-min-width: 104;
+    -fx-padding: 7 9;
+    -fx-background-radius: 7;
+    -fx-text-fill: white;
+    -fx-font-size: 10;
+    -fx-font-weight: 900;
+}
+
+.brown { -fx-background-color: #7a4a27; }
+.light-blue { -fx-background-color: #6bbce8; }
+.pink { -fx-background-color: #d94c94; }
+.orange { -fx-background-color: #e97722; }
+.red { -fx-background-color: #c92e2f; }
+.yellow { -fx-background-color: #d3a91b; }
+.green { -fx-background-color: #237a50; }
+.dark-blue { -fx-background-color: #1d3f90; }
+.railroad { -fx-background-color: #3c4246; }
+.utility { -fx-background-color: #698979; }
+
+.event-list {
+    -fx-padding: 3;
+}
+
+.event-item {
+    -fx-padding: 9 10;
+    -fx-background-color: rgba(20,54,48,0.08);
+    -fx-background-radius: 7;
+    -fx-text-fill: #24443d;
+    -fx-font-size: 12;
+}
+
+.empty-label {
+    -fx-text-fill: rgba(36,68,61,0.55);
+    -fx-font-style: italic;
+}

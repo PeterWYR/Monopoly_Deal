@@ -1,18 +1,19 @@
 package com.monopolydeal.ui.gui;
 
 import com.monopolydeal.controller.GameController;
+import javafx.application.Application;
+
+import java.util.Objects;
 
 public class GuiApplication {
     private final GameController gameController;
 
     public GuiApplication(GameController gameController) {
-        this.gameController = gameController;
+        this.gameController = Objects.requireNonNull(gameController, "gameController");
     }
 
     public void launch() {
-        if (gameController == null) {
-            throw new IllegalArgumentException("Game controller is required");
-        }
-        throw new UnsupportedOperationException("GUI will be implemented after the core game engine is stable");
+        MonopolyDealFxApplication.setGameController(gameController);
+        Application.launch(MonopolyDealFxApplication.class);
     }
 }
