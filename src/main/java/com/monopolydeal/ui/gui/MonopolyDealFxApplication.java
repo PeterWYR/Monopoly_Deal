@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-//111111111
+
 public class MonopolyDealFxApplication extends Application {
     private static final String FONT_FAMILY = "\"Avenir Next\", \"Inter\", \"SF Pro Display\", Arial, sans-serif";
     private static final String ROOT_STYLE = "-fx-font-family: " + FONT_FAMILY + ";"
@@ -330,13 +330,21 @@ public class MonopolyDealFxApplication extends Application {
 
         private void playDebtCollector(ActionCard actionCard) {
             Player target = chooseOpponent("Debt Collector");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
             List<Card> payments = choosePaymentCards(target, "Collect 5M from " + target.getName());
             gameController.playDebtCollector(actionCard, target, payments);
             log(game().getCurrentPlayer().getName() + " collected debt from " + target.getName() + ".");
         }
 
         private void playBirthday(ActionCard actionCard) {
-            Map<Player, List<Card>> payments = new java.util.LinkedHashMap<>();
+            for (Player player : opponents()) {
+                if (tryCancelWithJustSayNo(actionCard, player)) {
+                    return;
+                }
+            }
+        Map<Player, List<Card>> payments = new java.util.LinkedHashMap<>();
             for (Player player : opponents()) {
                 payments.put(player, choosePaymentCards(player, "Birthday payment from " + player.getName()));
             }
@@ -346,6 +354,9 @@ public class MonopolyDealFxApplication extends Application {
 
         private void playRent(ActionCard rentCard) {
             Player target = chooseOpponent("Rent");
+            if (tryCancelWithJustSayNo(rentCard, target)) {
+                return;
+            }
             PropertyColor color = chooseRentColor(rentCard);
             List<Card> payments = choosePaymentCards(target, "Rent payment from " + target.getName());
             gameController.playRent(rentCard, color, target, payments);
@@ -356,6 +367,9 @@ public class MonopolyDealFxApplication extends Application {
         private void playDoubleRent(ActionCard doubleRentCard) {
             ActionCard rentCard = chooseRentCard();
             Player target = chooseOpponent("Double Rent");
+            if (tryCancelDoubleRentWithJustSayNo(rentCard, doubleRentCard, target)) {
+                return;
+            }
             PropertyColor color = chooseRentColor(rentCard);
             List<Card> payments = choosePaymentCards(target, "Double rent payment from " + target.getName());
             gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
@@ -364,6 +378,9 @@ public class MonopolyDealFxApplication extends Application {
 
         private void playSlyDeal(ActionCard actionCard) {
             Player target = chooseOpponent("Sly Deal");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
             Card stolenProperty = chooseCard("Steal Property", targetProperties(target));
             PropertyColor destination = chooseDestinationColor(stolenProperty);
             gameController.playSlyDeal(actionCard, target, stolenProperty, destination);
@@ -373,6 +390,9 @@ public class MonopolyDealFxApplication extends Application {
 
         private void playForcedDeal(ActionCard actionCard) {
             Player target = chooseOpponent("Forced Deal");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
             Card ownProperty = chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
             Card targetProperty = chooseCard("Take Property", targetProperties(target));
             PropertyColor targetDestination = chooseDestinationColor(ownProperty);
@@ -385,6 +405,9 @@ public class MonopolyDealFxApplication extends Application {
 
         private void playDealBreaker(ActionCard actionCard) {
             Player target = chooseOpponent("Deal Breaker");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
             PropertyColor color = chooseOwnedColor("Take Complete Set", target, true);
             gameController.playDealBreaker(actionCard, target, color);
             log(game().getCurrentPlayer().getName() + " took " + target.getName()
@@ -546,8 +569,55 @@ public class MonopolyDealFxApplication extends Application {
             Optional<List<Card>> result = dialog.showAndWait();
             return result.orElseThrow(() -> new IllegalArgumentException("No payment selected."));
         }
+    private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {
+        Optional<ActionCard> justSayNoCard = chooseJustSayNoCard(responder, actionCard.getName());
+        if (justSayNoCard.isEmpty()) {
+            return false;
+        }
+        gameController.playJustSayNo(actionCard, responder, justSayNoCard.get());
+        log(responder.getName() + " cancelled " + actionCard.getName() + " with Just Say No.");
+        return true;
+    }
 
-        private List<Player> opponents() {
+    private boolean tryCancelDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard, Player responder) {
+        Optional<ActionCard> justSayNoCard = chooseJustSayNoCard(responder, doubleRentCard.getName());
+        if (justSayNoCard.isEmpty()) {
+            return false;
+        }
+        gameController.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard.get());
+        log(responder.getName() + " cancelled double rent with Just Say No.");
+        return true;
+    }
+
+    private Optional<ActionCard> chooseJustSayNoCard(Player responder, String actionName) {
+        List<ActionCard> justSayNoCards = responder.getHand().stream()
+                .filter(ActionCard.class::isInstance)
+                .map(ActionCard.class::cast)
+                .filter(card -> card.getActionType() == ActionType.JUST_SAY_NO)
+                .toList();
+        if (justSayNoCards.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
+        ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
+        prompt.setTitle("Reaction");
+        prompt.setHeaderText(responder.getName() + " can cancel " + actionName);
+        prompt.setContentText("Use Just Say No?");
+        prompt.getButtonTypes().setAll(use, skip);
+        if (prompt.showAndWait().orElse(skip) != use) {
+            return Optional.empty();
+        }
+
+        if (justSayNoCards.size() == 1) {
+            return Optional.of(justSayNoCards.getFirst());
+        }
+        return Optional.of(chooseCard("Choose Just Say No", justSayNoCards));
+    }
+
+
+    private List<Player> opponents() {
             Player current = game().getCurrentPlayer();
             return game().getPlayers().stream()
                     .filter(player -> player != current)
