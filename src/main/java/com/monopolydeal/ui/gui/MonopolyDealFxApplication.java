@@ -5,6 +5,7 @@ import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.card.PropertyCard;
+import com.monopolydeal.domain.card.RentCard;
 import com.monopolydeal.domain.card.WildCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
@@ -18,7 +19,11 @@ import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -37,6 +42,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 public class MonopolyDealFxApplication extends Application {
     private static final String FONT_FAMILY = "\"Avenir Next\", \"Inter\", \"SF Pro Display\", Arial, sans-serif";
@@ -288,15 +294,102 @@ public class MonopolyDealFxApplication extends Application {
         if (!(card instanceof ActionCard actionCard)) {
             throw new IllegalArgumentException("Selected card is not an action card.");
         }
-        if (actionCard.getActionType() != ActionType.PASS_GO) {
-            showInfo("This action needs a target or extra choices. It will be wired in the next GUI pass.");
-            return;
+        switch (actionCard.getActionType()) {
+            case PASS_GO -> playPassGo(actionCard);
+            case HOUSE -> playHouse(actionCard);
+            case HOTEL -> playHotel(actionCard);
+            case DEBT_COLLECTOR -> playDebtCollector(actionCard);
+            case BIRTHDAY -> playBirthday(actionCard);
+            case RENT -> playRent(actionCard);
+            case DOUBLE_RENT -> playDoubleRent(actionCard);
+            case SLY_DEAL -> playSlyDeal(actionCard);
+            case FORCED_DEAL -> playForcedDeal(actionCard);
+            case DEAL_BREAKER -> playDealBreaker(actionCard);
+            case JUST_SAY_NO -> showInfo("Just Say No is used as a reaction when another player targets you.");
         }
-        gameController.playActionCard(actionCard);
-        log(game().getCurrentPlayer().getName() + " played " + card.getName() + ".");
         selectedCard = null;
         refresh();
     }
+    private void playPassGo(ActionCard actionCard) {
+        gameController.playActionCard(actionCard);
+        log(game().getCurrentPlayer().getName() + " played " + actionCard.getName() + ".");
+    }
+
+    private void playHouse(ActionCard actionCard) {
+        PropertyColor color = chooseOwnedColor("Build House", game().getCurrentPlayer(), false);
+        gameController.playHouse(actionCard, color);
+        log(game().getCurrentPlayer().getName() + " built a house on " + readableColor(color) + ".");
+    }
+
+    private void playHotel(ActionCard actionCard) {
+        PropertyColor color = chooseOwnedColor("Build Hotel", game().getCurrentPlayer(), false);
+        gameController.playHotel(actionCard, color);
+        log(game().getCurrentPlayer().getName() + " built a hotel on " + readableColor(color) + ".");
+    }
+
+    private void playDebtCollector(ActionCard actionCard) {
+        Player target = chooseOpponent("Debt Collector");
+        List<Card> payments = choosePaymentCards(target, "Collect 5M from " + target.getName());
+        gameController.playDebtCollector(actionCard, target, payments);
+        log(game().getCurrentPlayer().getName() + " collected debt from " + target.getName() + ".");
+    }
+
+    private void playBirthday(ActionCard actionCard) {
+        Map<Player, List<Card>> payments = new java.util.LinkedHashMap<>();
+        for (Player player : opponents()) {
+            payments.put(player, choosePaymentCards(player, "Birthday payment from " + player.getName()));
+        }
+        gameController.playBirthday(actionCard, payments);
+        log(game().getCurrentPlayer().getName() + " charged every player for birthday.");
+    }
+
+    private void playRent(ActionCard rentCard) {
+        Player target = chooseOpponent("Rent");
+        PropertyColor color = chooseRentColor(rentCard);
+        List<Card> payments = choosePaymentCards(target, "Rent payment from " + target.getName());
+        gameController.playRent(rentCard, color, target, payments);
+        log(game().getCurrentPlayer().getName() + " charged " + target.getName()
+                + " rent on " + readableColor(color) + ".");
+    }
+
+    private void playDoubleRent(ActionCard doubleRentCard) {
+        ActionCard rentCard = chooseRentCard();
+        Player target = chooseOpponent("Double Rent");
+        PropertyColor color = chooseRentColor(rentCard);
+        List<Card> payments = choosePaymentCards(target, "Double rent payment from " + target.getName());
+        gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
+        log(game().getCurrentPlayer().getName() + " doubled rent against " + target.getName() + ".");
+    }
+
+    private void playSlyDeal(ActionCard actionCard) {
+        Player target = chooseOpponent("Sly Deal");
+        Card stolenProperty = chooseCard("Steal Property", targetProperties(target));
+        PropertyColor destination = chooseDestinationColor(stolenProperty);
+        gameController.playSlyDeal(actionCard, target, stolenProperty, destination);
+        log(game().getCurrentPlayer().getName() + " stole " + stolenProperty.getName()
+                + " from " + target.getName() + ".");
+    }
+
+    private void playForcedDeal(ActionCard actionCard) {
+        Player target = chooseOpponent("Forced Deal");
+        Card ownProperty = chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
+        Card targetProperty = chooseCard("Take Property", targetProperties(target));
+        PropertyColor targetDestination = chooseDestinationColor(ownProperty);
+        PropertyColor currentDestination = chooseDestinationColor(targetProperty);
+        gameController.playForcedDeal(actionCard, target,
+                ownProperty, targetDestination,
+                targetProperty, currentDestination);
+        log(game().getCurrentPlayer().getName() + " swapped properties with " + target.getName() + ".");
+    }
+
+    private void playDealBreaker(ActionCard actionCard) {
+        Player target = chooseOpponent("Deal Breaker");
+        PropertyColor color = chooseOwnedColor("Take Complete Set", target, true);
+        gameController.playDealBreaker(actionCard, target, color);
+        log(game().getCurrentPlayer().getName() + " took " + target.getName()
+                + "'s " + readableColor(color) + " set.");
+    }
+
 
     private void endTurn() {
         gameController.endTurn();
@@ -368,10 +461,7 @@ public class MonopolyDealFxApplication extends Application {
                 continue;
             }
             VBox panel = new VBox(12);
-            panel.setPadding(new Insets(16));
-            panel.setStyle("-fx-background-color: rgba(255,255,255,0.82);"
-                    + "-fx-background-radius: 8; -fx-border-radius: 8;"
-                    + "-fx-border-color: rgba(20,54,48,0.12);");
+            panel.getStyleClass().add("player-board");
             panel.getChildren().addAll(
                     playerHeader(player),
                     metric("Hand", String.valueOf(player.getHandSize())),
@@ -385,11 +475,9 @@ public class MonopolyDealFxApplication extends Application {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
-            view.setStyle(view.getStyle() + "-fx-cursor: hand;");
+            view.getStyleClass().add("hand-card");
             if (card == selectedCard) {
-                view.setStyle(view.getStyle()
-                        + "-fx-border-color: #f4d35e;"
-                        + "-fx-effect: dropshadow(gaussian, rgba(244,211,94,0.72), 18, 0.35, 0, 0);");
+                view.getStyleClass().add("selected-card");
             }
             view.setOnMouseClicked(event -> {
                 selectedCard = card;
@@ -401,6 +489,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox propertyGrid(Player player) {
         VBox grid = new VBox(8);
+        grid.getStyleClass().add("property-grid");
         Map<PropertyColor, List<Card>> properties = new EnumMap<>(player.getBoardState().getAllProperties());
         for (PropertyColor color : PropertyColor.values()) {
             List<Card> cards = properties.getOrDefault(color, List.of());
@@ -410,17 +499,14 @@ public class MonopolyDealFxApplication extends Application {
             HBox row = new HBox(8);
             row.setAlignment(Pos.CENTER_LEFT);
             Label colorChip = new Label(color.name().replace('_', ' '));
-            colorChip.setMinWidth(104);
-            colorChip.setStyle("-fx-padding: 7 9; -fx-background-radius: 7;"
-                    + "-fx-text-fill: white; -fx-font-size: 10; -fx-font-weight: 900;"
-                    + "-fx-background-color: " + colorFor(color) + ";");
+            colorChip.getStyleClass().addAll("color-chip", color.name().toLowerCase().replace('_', '-'));
             FlowPane cardsPane = cardFlow(cards, false);
             row.getChildren().addAll(colorChip, cardsPane);
             grid.getChildren().add(row);
         }
         if (grid.getChildren().isEmpty()) {
             Label empty = new Label("No properties");
-            applyEmptyLabel(empty);
+            empty.getStyleClass().add("empty-label");
             grid.getChildren().add(empty);
         }
         return grid;
@@ -428,8 +514,9 @@ public class MonopolyDealFxApplication extends Application {
 
     private FlowPane cardFlow(List<Card> cards, boolean selectable) {
         FlowPane flow = new FlowPane(8, 8);
+        flow.getStyleClass().add("mini-card-flow");
         for (Card card : cards) {
-            StackPane view = cardView(card, true);
+            StackPane view = cardView(card);
             if (selectable) {
                 view.setOnMouseClicked(event -> selectedCard = card);
             }
@@ -437,34 +524,28 @@ public class MonopolyDealFxApplication extends Application {
         }
         if (cards.isEmpty()) {
             Label empty = new Label("Empty");
-            applyEmptyLabel(empty);
+            empty.getStyleClass().add("empty-label");
             flow.getChildren().add(empty);
         }
         return flow;
     }
 
     private StackPane cardView(Card card) {
-        return cardView(card, false);
-    }
-
-    private StackPane cardView(Card card, boolean mini) {
         VBox body = new VBox(6);
         body.setAlignment(Pos.TOP_LEFT);
-        body.setPadding(new Insets(10));
+        body.getStyleClass().add("card-body");
 
         Label type = new Label(card.getType().name().replace('_', ' '));
-        type.setStyle("-fx-font-size: 10; -fx-font-weight: 900; -fx-text-fill: rgba(20,38,35,0.62);");
+        type.getStyleClass().add("card-type");
         Label name = new Label(card.getName());
-        name.setStyle("-fx-font-size: " + (mini ? 11 : 14)
-                + "; -fx-font-weight: 900; -fx-text-fill: #142c27;");
+        name.getStyleClass().add("card-name");
         name.setWrapText(true);
         Label value = new Label(card.getMonetaryValue() + "M");
-        value.setStyle("-fx-font-size: " + (mini ? 14 : 18)
-                + "; -fx-font-weight: 900; -fx-text-fill: #d71f32;");
+        value.getStyleClass().add("card-value");
 
         body.getChildren().addAll(type, name, value);
         StackPane wrapper = new StackPane(body);
-        wrapper.setStyle(CARD_BASE_STYLE + (mini ? MINI_CARD_SIZE : "") + cardBackground(card));
+        wrapper.getStyleClass().addAll("game-card", card.getType().name().toLowerCase().replace('_', '-'));
         return wrapper;
     }
 
@@ -472,13 +553,9 @@ public class MonopolyDealFxApplication extends Application {
         HBox header = new HBox(10);
         header.setAlignment(Pos.CENTER_LEFT);
         Label avatar = new Label(player.getName().substring(0, 1).toUpperCase());
-        avatar.setMinWidth(36);
-        avatar.setMinHeight(36);
-        avatar.setAlignment(Pos.CENTER);
-        avatar.setStyle("-fx-background-radius: 999; -fx-background-color: #d71f32;"
-                + "-fx-text-fill: white; -fx-font-weight: 900;");
+        avatar.getStyleClass().add("avatar");
         Label name = new Label(player.getName());
-        name.setStyle("-fx-font-size: 19; -fx-font-weight: 900; -fx-text-fill: #14352f;");
+        name.getStyleClass().add("player-name");
         header.getChildren().addAll(avatar, name);
         return header;
     }
@@ -486,74 +563,20 @@ public class MonopolyDealFxApplication extends Application {
     private HBox metric(String label, String value) {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
-        box.setPadding(new Insets(8, 10, 8, 10));
-        box.setStyle("-fx-background-color: rgba(20,54,48,0.08); -fx-background-radius: 7;");
+        box.getStyleClass().add("metric");
         Label key = new Label(label);
-        key.setStyle("-fx-text-fill: #56716a; -fx-font-size: 12; -fx-font-weight: 800;");
+        key.getStyleClass().add("metric-key");
         Label val = new Label(value);
-        val.setStyle("-fx-text-fill: #14352f; -fx-font-size: 14; -fx-font-weight: 900;");
+        val.getStyleClass().add("metric-value");
         box.getChildren().addAll(key, val);
         return box;
     }
 
     private Label sectionTitle(String text) {
         Label label = new Label(text);
-        label.setStyle("-fx-font-size: 13; -fx-font-weight: 900; -fx-text-fill: #24443d;");
+        label.getStyleClass().add("section-title");
         return label;
     }
-
-    private void applyStatusPill(Label label) {
-        label.setStyle("-fx-padding: 7 12; -fx-background-color: rgba(255,255,255,0.12);"
-                + "-fx-background-radius: 999; -fx-text-fill: #f3ead0;"
-                + "-fx-font-size: 12; -fx-font-weight: 700;");
-    }
-
-    private void applyEmptyLabel(Label label) {
-        label.setStyle("-fx-text-fill: rgba(36,68,61,0.55); -fx-font-style: italic;");
-    }
-
-    private String primaryButtonStyle() {
-        return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                + "-fx-font-weight: 900; -fx-background-color: #d71f32; -fx-text-fill: white;";
-    }
-
-    private String secondaryButtonStyle() {
-        return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                + "-fx-font-weight: 900; -fx-background-color: rgba(255,255,255,0.12);"
-                + "-fx-text-fill: white; -fx-border-color: rgba(255,255,255,0.18);";
-    }
-
-    private String actionButtonStyle() {
-        return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                + "-fx-font-weight: 900; -fx-min-width: 104; -fx-min-height: 38;"
-                + "-fx-background-color: #f3d46b; -fx-text-fill: #18362f;";
-    }
-
-    private String cardBackground(Card card) {
-        return switch (card.getType()) {
-            case MONEY -> "-fx-background-color: linear-gradient(to bottom, #e8f5cf, #b4d36f);";
-            case PROPERTY -> "-fx-background-color: linear-gradient(to bottom, #f7fbff, #b8d4ea);";
-            case WILD_PROPERTY -> "-fx-background-color: linear-gradient(to bottom right, #f9e27d, #72c0a2 48%, #5b7dd8);";
-            case ACTION -> "-fx-background-color: linear-gradient(to bottom, #ffe4e7, #f4a0aa);";
-            case RULE -> "-fx-background-color: linear-gradient(to bottom, #eeeeee, #cccccc);";
-        };
-    }
-
-    private String colorFor(PropertyColor color) {
-        return switch (color) {
-            case BROWN -> "#7a4a27";
-            case LIGHT_BLUE -> "#6bbce8";
-            case PINK -> "#d94c94";
-            case ORANGE -> "#e97722";
-            case RED -> "#c92e2f";
-            case YELLOW -> "#d3a91b";
-            case GREEN -> "#237a50";
-            case DARK_BLUE -> "#1d3f90";
-            case RAILROAD -> "#3c4246";
-            case UTILITY -> "#698979";
-        };
-    }
-
 
     private int totalValue(List<Card> cards) {
         return cards.stream().mapToInt(Card::getMonetaryValue).sum();
@@ -590,8 +613,7 @@ public class MonopolyDealFxApplication extends Application {
         }
         Label item = new Label(message);
         item.setWrapText(true);
-        item.setStyle("-fx-padding: 9 10; -fx-background-color: rgba(20,54,48,0.08);"
-                + "-fx-background-radius: 7; -fx-text-fill: #24443d; -fx-font-size: 12;");
+        item.getStyleClass().add("event-item");
         eventLog.getChildren().addFirst(item);
         while (eventLog.getChildren().size() > 18) {
             eventLog.getChildren().removeLast();
