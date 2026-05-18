@@ -421,6 +421,23 @@ public class MonopolyDealFxApplication extends Application {
         return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
     }
 
+
+    private PropertyColor choosePropertyColor(Card card) {
+        List<PropertyColor> colors = new ArrayList<>();
+        if (card instanceof PropertyCard propertyCard) {
+            colors.add(propertyCard.getPropertyColor());
+        } else if (card instanceof WildCard wildCard) {
+            colors.addAll(wildCard.getSupportedColors().stream()
+                    .sorted(Comparator.comparing(Enum::name))
+                    .toList());
+        }
+        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
+        dialog.setTitle("Choose Property Color");
+        dialog.setHeaderText("Place " + card.getName());
+        dialog.setContentText("Color");
+        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
+    }
+
     private boolean isPropertyLike(Card card) {
         return card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY;
     }
@@ -461,7 +478,10 @@ public class MonopolyDealFxApplication extends Application {
                 continue;
             }
             VBox panel = new VBox(12);
-            panel.getStyleClass().add("player-board");
+            panel.setPadding(new Insets(16));
+            panel.setStyle("-fx-background-color: rgba(255,255,255,0.82);"
+                    + "-fx-background-radius: 8; -fx-border-radius: 8;"
+                    + "-fx-border-color: rgba(20,54,48,0.12);");
             panel.getChildren().addAll(
                     playerHeader(player),
                     metric("Hand", String.valueOf(player.getHandSize())),
@@ -475,9 +495,11 @@ public class MonopolyDealFxApplication extends Application {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
-            view.getStyleClass().add("hand-card");
+            view.setStyle(view.getStyle() + "-fx-cursor: hand;");
             if (card == selectedCard) {
-                view.getStyleClass().add("selected-card");
+                view.setStyle(view.getStyle()
+                        + "-fx-border-color: #f4d35e;"
+                        + "-fx-effect: dropshadow(gaussian, rgba(244,211,94,0.72), 18, 0.35, 0, 0);");
             }
             view.setOnMouseClicked(event -> {
                 selectedCard = card;
@@ -489,19 +511,33 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox propertyGrid(Player player) {
         VBox grid = new VBox(8);
-        grid.getStyleClass().add("property-grid");
         Map<PropertyColor, List<Card>> properties = new EnumMap<>(player.getBoardState().getAllProperties());
+        Map<PropertyColor, List<ActionCard>> improvements = new EnumMap<>(player.getBoardState().getAllImprovements());
         for (PropertyColor color : PropertyColor.values()) {
             List<Card> cards = properties.getOrDefault(color, List.of());
             if (cards.isEmpty()) {
                 continue;
             }
-            HBox row = new HBox(8);
-            row.setAlignment(Pos.CENTER_LEFT);
+            VBox row = new VBox(6);
+            HBox propertyLine = new HBox(8);
+            propertyLine.setAlignment(Pos.CENTER_LEFT);
             Label colorChip = new Label(color.name().replace('_', ' '));
             colorChip.getStyleClass().addAll("color-chip", color.name().toLowerCase().replace('_', '-'));
             FlowPane cardsPane = cardFlow(cards, false);
-            row.getChildren().addAll(colorChip, cardsPane);
+            propertyLine.getChildren().addAll(colorChip, cardsPane);
+            row.getChildren().add(propertyLine);
+            List<ActionCard> colorImprovements = improvements.getOrDefault(color, List.of());
+            if (!colorImprovements.isEmpty()) {
+                HBox improvementLine = new HBox(8);
+                improvementLine.setAlignment(Pos.CENTER_LEFT);
+                Label improvementLabel = new Label("Buildings");
+                improvementLabel.setMinWidth(104);
+                improvementLabel.setStyle("-fx-padding: 6 9; -fx-background-radius: 7;"
+                        + "-fx-text-fill: #24443d; -fx-font-size: 10; -fx-font-weight: 900;"
+                        + "-fx-background-color: rgba(20,54,48,0.10);");
+                improvementLine.getChildren().addAll(improvementLabel, cardFlow(new ArrayList<>(colorImprovements), false));
+                row.getChildren().add(improvementLine);
+            }
             grid.getChildren().add(row);
         }
         if (grid.getChildren().isEmpty()) {
