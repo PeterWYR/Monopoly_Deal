@@ -46,20 +46,6 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class MonopolyDealFxApplication extends Application {
-    private static final String FONT_FAMILY = "\"Avenir Next\", \"Inter\", \"SF Pro Display\", Arial, sans-serif";
-    private static final String ROOT_STYLE = "-fx-font-family: " + FONT_FAMILY + ";"
-            + "-fx-background-color: linear-gradient(to bottom right, #12372f, #1b4c3d 46%, #e8d8a8);";
-    private static final String START_STYLE = "-fx-background-color: "
-            + "radial-gradient(center 20% 20%, radius 70%, rgba(255,255,255,0.20), transparent), "
-            + "linear-gradient(to bottom right, #0f332d, #175242 58%, #e0be68);";
-    private static final String PANEL_STYLE = "-fx-background-color: rgba(255,255,255,0.92);"
-            + "-fx-border-color: rgba(14,43,37,0.12);";
-    private static final String CARD_BASE_STYLE = "-fx-pref-width: 118; -fx-pref-height: 142;"
-            + "-fx-background-radius: 8; -fx-border-radius: 8; -fx-border-width: 2;"
-            + "-fx-border-color: rgba(8,28,25,0.18);"
-            + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 12, 0.22, 0, 4);";
-    private static final String MINI_CARD_SIZE = "-fx-pref-width: 86; -fx-pref-height: 104;";
-
     private static GameController configuredController;
 
     private GameController gameController;
@@ -89,7 +75,7 @@ public class MonopolyDealFxApplication extends Application {
         }
         gameController = configuredController;
         root = new BorderPane();
-        root.setStyle(ROOT_STYLE);
+        root.setStyle(GuiStyles.ROOT);
 
         Scene scene = new Scene(root, 1280, 820);
 
@@ -105,7 +91,7 @@ public class MonopolyDealFxApplication extends Application {
         VBox hero = new VBox(22);
         hero.setAlignment(Pos.CENTER_LEFT);
         hero.setPadding(new Insets(72));
-        hero.setStyle(START_STYLE);
+        hero.setStyle(GuiStyles.START);
 
         Label title = new Label("Monopoly Deal");
         title.setStyle("-fx-font-size: 64; -fx-font-weight: 900; -fx-text-fill: white;");
@@ -121,7 +107,7 @@ public class MonopolyDealFxApplication extends Application {
         form.setAlignment(Pos.CENTER_LEFT);
 
         Button start = new Button("Start Game");
-        start.setStyle(primaryButtonStyle() + "-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
+        start.setStyle(GuiStyles.primaryButton() + "-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
         start.setOnAction(event -> {
             List<String> names = new ArrayList<>();
             addName(names, playerOne);
@@ -184,17 +170,17 @@ public class MonopolyDealFxApplication extends Application {
         Label title = new Label("Monopoly Deal");
         title.setStyle("-fx-font-size: 28; -fx-font-weight: 900; -fx-text-fill: white;");
         statusLabel = new Label();
-        applyStatusPill(statusLabel);
+        GuiStyles.applyStatusPill(statusLabel);
         turnLabel = new Label();
-        applyStatusPill(turnLabel);
+        GuiStyles.applyStatusPill(turnLabel);
         actionsLabel = new Label();
-        applyStatusPill(actionsLabel);
+        GuiStyles.applyStatusPill(actionsLabel);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button newGame = new Button("New Game");
-        newGame.setStyle(secondaryButtonStyle());
+        newGame.setStyle(GuiStyles.secondaryButton());
         newGame.setOnAction(event -> showStartScreen());
 
         header.getChildren().addAll(title, statusLabel, turnLabel, actionsLabel, spacer, newGame);
@@ -204,7 +190,7 @@ public class MonopolyDealFxApplication extends Application {
     private VBox buildCurrentPlayerPanel() {
         currentPlayerPanel = new VBox(14);
         currentPlayerPanel.setPadding(new Insets(18));
-        currentPlayerPanel.setStyle(PANEL_STYLE);
+        currentPlayerPanel.setStyle(GuiStyles.PANEL);
         currentPlayerPanel.setPrefWidth(300);
         return currentPlayerPanel;
     }
@@ -224,7 +210,7 @@ public class MonopolyDealFxApplication extends Application {
         VBox wrapper = new VBox(14);
         wrapper.setPadding(new Insets(18));
         wrapper.setPrefWidth(320);
-        wrapper.setStyle(PANEL_STYLE);
+        wrapper.setStyle(GuiStyles.PANEL);
 
         Label title = sectionTitle("Events");
         eventLog = new VBox(8);
@@ -263,7 +249,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private Button actionButton(String text, Runnable action) {
         Button button = new Button(text);
-        button.setStyle(actionButtonStyle());
+        button.setStyle(GuiStyles.actionButton());
         button.setOnAction(event -> runSafely(action));
         return button;
     }
@@ -842,8 +828,7 @@ public class MonopolyDealFxApplication extends Application {
                 Label colorChip = new Label(color.name().replace('_', ' '));
                 colorChip.setMinWidth(104);
                 colorChip.setStyle("-fx-padding: 7 9; -fx-background-radius: 7;"
-                        + "-fx-text-fill: white; -fx-font-size: 10; -fx-font-weight: 900;"
-                        + "-fx-background-color: " + colorFor(color) + ";");
+                        + "-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
                 FlowPane cardsPane = cardFlow(cards, false);
                 propertyLine.getChildren().addAll(colorChip, cardsPane);
                 row.getChildren().add(propertyLine);
@@ -863,7 +848,7 @@ public class MonopolyDealFxApplication extends Application {
             }
             if (grid.getChildren().isEmpty()) {
                 Label empty = new Label("No properties");
-                applyEmptyLabel(empty);
+                GuiStyles.applyEmptyLabel(empty);
                 grid.getChildren().add(empty);
             }
             return grid;
@@ -880,7 +865,7 @@ public class MonopolyDealFxApplication extends Application {
             }
             if (cards.isEmpty()) {
                 Label empty = new Label("Empty");
-                applyEmptyLabel(empty);
+                GuiStyles.applyEmptyLabel(empty);
                 flow.getChildren().add(empty);
             }
             return flow;
@@ -907,7 +892,9 @@ public class MonopolyDealFxApplication extends Application {
 
             body.getChildren().addAll(type, name, value);
             StackPane wrapper = new StackPane(body);
-            wrapper.setStyle(CARD_BASE_STYLE + (mini ? MINI_CARD_SIZE : "") + cardBackground(card));
+            wrapper.setStyle(GuiStyles.CARD_BASE
+                    + (mini ? GuiStyles.MINI_CARD_SIZE : "")
+                    + GuiStyles.cardBackground(card));
             return wrapper;
         }
 
@@ -943,58 +930,6 @@ public class MonopolyDealFxApplication extends Application {
             Label label = new Label(text);
             label.setStyle("-fx-font-size: 13; -fx-font-weight: 900; -fx-text-fill: #24443d;");
             return label;
-        }
-
-        private void applyStatusPill(Label label) {
-            label.setStyle("-fx-padding: 7 12; -fx-background-color: rgba(255,255,255,0.12);"
-                    + "-fx-background-radius: 999; -fx-text-fill: #f3ead0;"
-                    + "-fx-font-size: 12; -fx-font-weight: 700;");
-        }
-
-        private void applyEmptyLabel(Label label) {
-            label.setStyle("-fx-text-fill: rgba(36,68,61,0.55); -fx-font-style: italic;");
-        }
-
-        private String primaryButtonStyle() {
-            return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                    + "-fx-font-weight: 900; -fx-background-color: #d71f32; -fx-text-fill: white;";
-        }
-
-        private String secondaryButtonStyle() {
-            return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                    + "-fx-font-weight: 900; -fx-background-color: rgba(255,255,255,0.12);"
-                    + "-fx-text-fill: white; -fx-border-color: rgba(255,255,255,0.18);";
-        }
-
-        private String actionButtonStyle() {
-            return "-fx-cursor: hand; -fx-background-radius: 7; -fx-border-radius: 7;"
-                    + "-fx-font-weight: 900; -fx-min-width: 104; -fx-min-height: 38;"
-                    + "-fx-background-color: #f3d46b; -fx-text-fill: #18362f;";
-        }
-
-        private String cardBackground(Card card) {
-            return switch (card.getType()) {
-                case MONEY -> "-fx-background-color: linear-gradient(to bottom, #e8f5cf, #b4d36f);";
-                case PROPERTY -> "-fx-background-color: linear-gradient(to bottom, #f7fbff, #b8d4ea);";
-                case WILD_PROPERTY -> "-fx-background-color: linear-gradient(to bottom right, #f9e27d, #72c0a2 48%, #5b7dd8);";
-                case ACTION -> "-fx-background-color: linear-gradient(to bottom, #ffe4e7, #f4a0aa);";
-                case RULE -> "-fx-background-color: linear-gradient(to bottom, #eeeeee, #cccccc);";
-            };
-        }
-
-        private String colorFor(PropertyColor color) {
-            return switch (color) {
-                case BROWN -> "#7a4a27";
-                case LIGHT_BLUE -> "#6bbce8";
-                case PINK -> "#d94c94";
-                case ORANGE -> "#e97722";
-                case RED -> "#c92e2f";
-                case YELLOW -> "#d3a91b";
-                case GREEN -> "#237a50";
-                case DARK_BLUE -> "#1d3f90";
-                case RAILROAD -> "#3c4246";
-                case UTILITY -> "#698979";
-            };
         }
 
         private int totalValue(List<Card> cards) {
