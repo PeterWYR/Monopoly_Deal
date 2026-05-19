@@ -9,6 +9,7 @@ import com.monopolydeal.domain.card.RentCard;
 import com.monopolydeal.domain.card.WildCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
+import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.CardType;
 import com.monopolydeal.domain.value.PropertyColor;
@@ -70,6 +71,11 @@ public class MonopolyDealFxApplication extends Application {
     private Label statusLabel;
     private Label turnLabel;
     private Label actionsLabel;
+    private Button drawButton;
+    private Button bankButton;
+    private Button propertyButton;
+    private Button actionButton;
+    private Button endTurnButton;
     private Card selectedCard;
 
     public static void setGameController(GameController gameController) {
@@ -241,12 +247,12 @@ public class MonopolyDealFxApplication extends Application {
         HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_LEFT);
 
-        Button draw = actionButton("Draw", this::drawForCurrentPlayer);
-        Button bank = actionButton("Bank", this::bankSelectedCard);
-        Button property = actionButton("Property", this::playSelectedProperty);
-        Button action = actionButton("Action", this::playSelectedSimpleAction);
-        Button end = actionButton("End Turn", this::endTurn);
-        actions.getChildren().addAll(draw, bank, property, action, end);
+        drawButton = actionButton("Draw", this::drawForCurrentPlayer);
+        bankButton = actionButton("Bank", this::bankSelectedCard);
+        propertyButton = actionButton("Property", this::playSelectedProperty);
+        actionButton = actionButton("Action", this::playSelectedSimpleAction);
+        endTurnButton = actionButton("End Turn", this::endTurn);
+        actions.getChildren().addAll(drawButton, bankButton, propertyButton, actionButton, endTurnButton);
 
         handPane = new FlowPane(10, 10);
         handPane.setMinHeight(150);
@@ -647,7 +653,8 @@ public class MonopolyDealFxApplication extends Application {
         }
 
         private boolean isPropertyLike(Card card) {
-            return card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY;
+            return card != null
+                    && (card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY);
         }
 
         private void refresh() {
@@ -661,12 +668,114 @@ public class MonopolyDealFxApplication extends Application {
             renderCurrentPlayer(game.getCurrentPlayer());
             renderOpponents(game);
             renderHand(game.getCurrentPlayer());
+            updateControlAvailability(game);
             if (game.getGameState() == GameState.FINISHED && game.getWinner() != null) {
                 log(game.getWinner().getName() + " won the game.");
             }
         }
 
-        private void renderCurrentPlayer(Player player) {
+    private void updateControlAvailability(Game game) {
+        boolean inProgress = game.getGameState() == GameState.IN_PROGRESS;
+        boolean drawPhase = game.getTurnState() == TurnState.DRAW;
+        boolean actionPhase = game.getTurnState() == TurnState.ACTION;
+        boolean canSpendOneAction = actionPhase && game.getActionsPlayedThisTurn() < 3;
+
+        setButtonEnabled(drawButton, inProgress && drawPhase);
+        setButtonEnabled(bankButton, inProgress && canSpendOneAction && canBankSelectedCard());
+        setButtonEnabled(propertyButton, inProgress && canSpendOneAction && isPropertyLike(selectedCard));
+        setButtonEnabled(actionButton, inProgress && canPlaySelectedAction(game));
+        setButtonEnabled(endTurnButton, inProgress && !drawPhase);
+    }
+
+    private void setButtonEnabled(Button button, boolean enabled) {
+        if (button != null) {
+            button.setDisable(!enabled);
+        }
+    }
+
+    private boolean canBankSelectedCard() {
+        return selectedCard != null
+                && (selectedCard.getType() == CardType.MONEY || selectedCard.getType() == CardType.ACTION);
+    }
+
+    private boolean canPlaySelectedAction(Game game) {
+        if (!(selectedCard instanceof ActionCard actionCard)
+                || game.getTurnState() != TurnState.ACTION
+                || game.getActionsPlayedThisTurn() >= 3) {
+            return false;
+        }
+        return switch (actionCard.getActionType()) {
+            case PASS_GO -> true;
+            case HOUSE -> hasBuildableHouseSet(game.getCurrentPlayer());
+            case HOTEL -> hasBuildableHotelSet(game.getCurrentPlayer());
+            case DEBT_COLLECTOR, BIRTHDAY -> !opponents().isEmpty();
+            case RENT -> hasChargeableRentColor(actionCard);
+            case DOUBLE_RENT -> game.getActionsPlayedThisTurn() <= 1
+                    && hasRentCardForDoubleRent(actionCard)
+                    && hasAnyChargeableRentColor();
+            case SLY_DEAL -> opponents().stream().anyMatch(player -> !stealableProperties(player).isEmpty());
+            case FORCED_DEAL -> !tradableProperties(game.getCurrentPlayer()).isEmpty()
+                    && opponents().stream().anyMatch(player -> !tradableProperties(player).isEmpty());
+            case DEAL_BREAKER -> opponents().stream().anyMatch(this::hasCompleteSet);
+            case JUST_SAY_NO -> false;
+        };
+    }
+
+    private boolean hasBuildableHouseSet(Player player) {
+        return player.getBoardState().getAllProperties().keySet().stream()
+                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
+                        && player.getBoardState().getImprovements(color).stream()
+                        .noneMatch(card -> card.getActionType() == ActionType.HOUSE));
+    }
+
+    private boolean hasBuildableHotelSet(Player player) {
+        return player.getBoardState().getAllProperties().keySet().stream()
+                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
+                        && player.getBoardState().getImprovements(color).stream()
+                        .anyMatch(card -> card.getActionType() == ActionType.HOUSE)
+                        && player.getBoardState().getImprovements(color).stream()
+                        .noneMatch(card -> card.getActionType() == ActionType.HOTEL));
+    }
+
+    private boolean hasChargeableRentColor(ActionCard rentCard) {
+        return game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
+                .anyMatch(color -> canChargeRent(rentCard, color));
+    }
+
+    private boolean hasAnyChargeableRentColor() {
+        return game().getCurrentPlayer().getHand().stream()
+                .filter(ActionCard.class::isInstance)
+                .map(ActionCard.class::cast)
+                .filter(card -> card.getActionType() == ActionType.RENT)
+                .anyMatch(this::hasChargeableRentColor);
+    }
+
+    private boolean hasRentCardForDoubleRent(ActionCard doubleRentCard) {
+        return game().getCurrentPlayer().getHand().stream()
+                .filter(ActionCard.class::isInstance)
+                .map(ActionCard.class::cast)
+                .anyMatch(card -> card != doubleRentCard && card.getActionType() == ActionType.RENT);
+    }
+
+    private boolean hasCompleteSet(Player player) {
+        return player.getBoardState().getAllProperties().keySet().stream()
+                .anyMatch(color -> player.getBoardState().isCompleteSet(color));
+    }
+
+    private List<Card> stealableProperties(Player player) {
+        return targetProperties(player).stream()
+                .filter(card -> !player.getBoardState().isCompleteSet(player.getBoardState().getPropertyColor(card)))
+                .toList();
+    }
+
+    private List<Card> tradableProperties(Player player) {
+        return targetProperties(player).stream()
+                .filter(card -> !player.getBoardState().isCompleteSet(player.getBoardState().getPropertyColor(card)))
+                .toList();
+    }
+
+
+    private void renderCurrentPlayer(Player player) {
             currentPlayerPanel.getChildren().setAll(
                     sectionTitle("Current Player"),
                     playerHeader(player),
@@ -712,6 +821,7 @@ public class MonopolyDealFxApplication extends Application {
                 view.setOnMouseClicked(event -> {
                     selectedCard = card;
                     renderHand(player);
+                    updateControlAvailability(game());
                 });
                 handPane.getChildren().add(view);
             }
