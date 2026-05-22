@@ -4,9 +4,7 @@ import com.monopolydeal.controller.GameController;
 import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
-import com.monopolydeal.domain.card.PropertyCard;
 import com.monopolydeal.domain.card.RentCard;
-import com.monopolydeal.domain.card.WildCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
@@ -18,13 +16,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ChoiceDialog;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -114,7 +106,7 @@ public class MonopolyDealFxApplication extends Application {
             addName(names, playerTwo);
             addName(names, playerThree);
             if (names.size() < 2) {
-                showError("Game requires at least two players.");
+                GuiDialogs.showError("Game requires at least two players.");
                 return;
             }
             gameController.startGame(names);
@@ -274,7 +266,7 @@ public class MonopolyDealFxApplication extends Application {
         if (!isPropertyLike(card)) {
             throw new IllegalArgumentException("Selected card is not a property.");
         }
-        PropertyColor color = choosePropertyColor(card);
+        PropertyColor color = GuiDialogs.choosePropertyColor(card);
         gameController.playProperty(card, color);
         log(game().getCurrentPlayer().getName() + " played " + card.getName() + " to " + color + ".");
         selectedCard = null;
@@ -297,7 +289,7 @@ public class MonopolyDealFxApplication extends Application {
             case SLY_DEAL -> playSlyDeal(actionCard);
             case FORCED_DEAL -> playForcedDeal(actionCard);
             case DEAL_BREAKER -> playDealBreaker(actionCard);
-            case JUST_SAY_NO -> showInfo("Just Say No is used as a reaction when another player targets you.");
+            case JUST_SAY_NO -> GuiDialogs.showInfo("Just Say No is used as a reaction when another player targets you.");
         }
         selectedCard = null;
         refresh();
@@ -311,13 +303,13 @@ public class MonopolyDealFxApplication extends Application {
     private void playHouse(ActionCard actionCard) {
         PropertyColor color = chooseOwnedColor("Build House", game().getCurrentPlayer(), false);
         gameController.playHouse(actionCard, color);
-        log(game().getCurrentPlayer().getName() + " built a house on " + readableColor(color) + ".");
+        log(game().getCurrentPlayer().getName() + " built a house on " + GuiDialogs.readableColor(color) + ".");
     }
 
     private void playHotel(ActionCard actionCard) {
         PropertyColor color = chooseOwnedColor("Build Hotel", game().getCurrentPlayer(), false);
         gameController.playHotel(actionCard, color);
-        log(game().getCurrentPlayer().getName() + " built a hotel on " + readableColor(color) + ".");
+        log(game().getCurrentPlayer().getName() + " built a hotel on " + GuiDialogs.readableColor(color) + ".");
     }
 
     private void playDebtCollector(ActionCard actionCard) {
@@ -353,7 +345,7 @@ public class MonopolyDealFxApplication extends Application {
         List<Card> payments = choosePaymentCards(target, "Rent payment from " + target.getName());
         gameController.playRent(rentCard, color, target, payments);
         log(game().getCurrentPlayer().getName() + " charged " + target.getName()
-                + " rent on " + readableColor(color) + ".");
+                + " rent on " + GuiDialogs.readableColor(color) + ".");
     }
 
     private void playDoubleRent(ActionCard doubleRentCard) {
@@ -373,8 +365,8 @@ public class MonopolyDealFxApplication extends Application {
         if (tryCancelWithJustSayNo(actionCard, target)) {
             return;
         }
-        Card stolenProperty = chooseCard("Steal Property", targetProperties(target));
-        PropertyColor destination = chooseDestinationColor(stolenProperty);
+        Card stolenProperty = GuiDialogs.chooseCard("Steal Property", targetProperties(target));
+        PropertyColor destination = GuiDialogs.chooseDestinationColor(stolenProperty);
         gameController.playSlyDeal(actionCard, target, stolenProperty, destination);
         log(game().getCurrentPlayer().getName() + " stole " + stolenProperty.getName()
                 + " from " + target.getName() + ".");
@@ -385,10 +377,10 @@ public class MonopolyDealFxApplication extends Application {
         if (tryCancelWithJustSayNo(actionCard, target)) {
             return;
         }
-        Card ownProperty = chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
-        Card targetProperty = chooseCard("Take Property", targetProperties(target));
-        PropertyColor targetDestination = chooseDestinationColor(ownProperty);
-        PropertyColor currentDestination = chooseDestinationColor(targetProperty);
+        Card ownProperty = GuiDialogs.chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
+        Card targetProperty = GuiDialogs.chooseCard("Take Property", targetProperties(target));
+        PropertyColor targetDestination = GuiDialogs.chooseDestinationColor(ownProperty);
+        PropertyColor currentDestination = GuiDialogs.chooseDestinationColor(targetProperty);
         gameController.playForcedDeal(actionCard, target,
                 ownProperty, targetDestination,
                 targetProperty, currentDestination);
@@ -403,7 +395,7 @@ public class MonopolyDealFxApplication extends Application {
         PropertyColor color = chooseOwnedColor("Take Complete Set", target, true);
         gameController.playDealBreaker(actionCard, target, color);
         log(game().getCurrentPlayer().getName() + " took " + target.getName()
-                + "'s " + readableColor(color) + " set.");
+                + "'s " + GuiDialogs.readableColor(color) + " set.");
     }
 
     private void endTurn() {
@@ -420,42 +412,12 @@ public class MonopolyDealFxApplication extends Application {
         return selectedCard;
     }
 
-    private PropertyColor choosePropertyColor(Card card) {
-        List<PropertyColor> colors = new ArrayList<>();
-        if (card instanceof PropertyCard propertyCard) {
-            colors.add(propertyCard.getPropertyColor());
-        } else if (card instanceof WildCard wildCard) {
-            colors.addAll(wildCard.getSupportedColors().stream()
-                    .sorted(Comparator.comparing(Enum::name))
-                    .toList());
-        }
-        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
-        dialog.setTitle("Choose Property Color");
-        dialog.setHeaderText("Place " + card.getName());
-        dialog.setContentText("Color");
-        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
-    }
-
-    private PropertyColor chooseDestinationColor(Card card) {
-        if (!isPropertyLike(card)) {
-            throw new IllegalArgumentException("Only properties can be selected.");
-        }
-        return choosePropertyColor(card);
-    }
-
     private PropertyColor chooseRentColor(ActionCard rentCard) {
         List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
                 .filter(color -> canChargeRent(rentCard, color))
                 .sorted(Comparator.comparing(Enum::name))
                 .toList();
-        if (colors.isEmpty()) {
-            throw new IllegalArgumentException("No owned color can be charged by this rent card.");
-        }
-        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
-        dialog.setTitle("Choose Rent Color");
-        dialog.setHeaderText("Charge rent with " + rentCard.getName());
-        dialog.setContentText("Color");
-        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No rent color selected."));
+        return GuiDialogs.chooseRentColor(rentCard, colors);
     }
 
     private boolean canChargeRent(ActionCard rentCard, PropertyColor color) {
@@ -471,99 +433,23 @@ public class MonopolyDealFxApplication extends Application {
         if (rentCards.isEmpty()) {
             throw new IllegalArgumentException("Double Rent requires a rent card in hand.");
         }
-        return chooseCard("Choose Rent Card", rentCards);
+        return GuiDialogs.chooseCard("Choose Rent Card", rentCards);
     }
 
     private Player chooseOpponent(String title) {
-        List<Player> players = opponents();
-        if (players.isEmpty()) {
-            throw new IllegalArgumentException("No target player is available.");
-        }
-        List<String> names = players.stream().map(Player::getName).toList();
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(names.getFirst(), names);
-        dialog.setTitle(title);
-        dialog.setHeaderText("Choose target player");
-        dialog.setContentText("Player");
-        String chosen = dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No player selected."));
-        return players.stream()
-                .filter(player -> player.getName().equals(chosen))
-                .findFirst()
-                .orElseThrow();
+        return GuiDialogs.chooseOpponent(title, opponents());
     }
 
     private PropertyColor chooseOwnedColor(String title, Player player, boolean completeOnly) {
-        List<PropertyColor> colors = player.getBoardState().getAllProperties().keySet().stream()
-                .filter(color -> !completeOnly || player.getBoardState().isCompleteSet(color))
-                .sorted(Comparator.comparing(Enum::name))
-                .toList();
-        if (colors.isEmpty()) {
-            throw new IllegalArgumentException(completeOnly
-                    ? player.getName() + " has no complete property set."
-                    : player.getName() + " has no property set.");
-        }
-        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
-        dialog.setTitle(title);
-        dialog.setHeaderText(player.getName() + " property colors");
-        dialog.setContentText("Color");
-        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
-    }
-
-    private <T extends Card> T chooseCard(String title, List<T> cards) {
-        if (cards.isEmpty()) {
-            throw new IllegalArgumentException("No card is available.");
-        }
-        Map<String, T> cardsByLabel = new java.util.LinkedHashMap<>();
-        for (int index = 0; index < cards.size(); index++) {
-            cardsByLabel.put((index + 1) + ". " + cardLabel(cards.get(index)), cards.get(index));
-        }
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(cardsByLabel.keySet().iterator().next(), cardsByLabel.keySet());
-        dialog.setTitle(title);
-        dialog.setHeaderText(title);
-        dialog.setContentText("Card");
-        String chosen = dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No card selected."));
-        return cardsByLabel.get(chosen);
+        return GuiDialogs.chooseOwnedColor(title, player, completeOnly);
     }
 
     private List<Card> choosePaymentCards(Player payer, String title) {
-        List<Card> available = tableCards(payer);
-        if (available.isEmpty()) {
-            return List.of();
-        }
-
-        Dialog<List<Card>> dialog = new Dialog<>();
-        dialog.setTitle("Choose Payment");
-        dialog.setHeaderText(title);
-        ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
-
-        VBox content = new VBox(8);
-        content.setPadding(new Insets(8));
-        List<CheckBox> boxes = new ArrayList<>();
-        for (Card card : available) {
-            CheckBox box = new CheckBox(cardLabel(card));
-            box.setUserData(card);
-            boxes.add(box);
-            content.getChildren().add(box);
-        }
-        ScrollPane scrollPane = new ScrollPane(content);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPrefViewportHeight(Math.min(320, 44 + available.size() * 34));
-        dialog.getDialogPane().setContent(scrollPane);
-        dialog.setResultConverter(button -> {
-            if (button != confirm) {
-                return null;
-            }
-            return boxes.stream()
-                    .filter(CheckBox::isSelected)
-                    .map(box -> (Card) box.getUserData())
-                    .toList();
-        });
-        Optional<List<Card>> result = dialog.showAndWait();
-        return result.orElseThrow(() -> new IllegalArgumentException("No payment selected."));
+        return GuiDialogs.choosePaymentCards(payer, title);
     }
 
     private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {
-        Optional<ActionCard> justSayNoCard = chooseJustSayNoCard(responder, actionCard.getName());
+        Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, actionCard.getName());
         if (justSayNoCard.isEmpty()) {
             return false;
         }
@@ -573,40 +459,13 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private boolean tryCancelDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard, Player responder) {
-        Optional<ActionCard> justSayNoCard = chooseJustSayNoCard(responder, doubleRentCard.getName());
+        Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, doubleRentCard.getName());
         if (justSayNoCard.isEmpty()) {
             return false;
         }
         gameController.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard.get());
         log(responder.getName() + " cancelled double rent with Just Say No.");
         return true;
-    }
-
-    private Optional<ActionCard> chooseJustSayNoCard(Player responder, String actionName) {
-        List<ActionCard> justSayNoCards = responder.getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .filter(card -> card.getActionType() == ActionType.JUST_SAY_NO)
-                .toList();
-        if (justSayNoCards.isEmpty()) {
-            return Optional.empty();
-        }
-
-        ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
-        ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
-        prompt.setTitle("Reaction");
-        prompt.setHeaderText(responder.getName() + " can cancel " + actionName);
-        prompt.setContentText("Use Just Say No?");
-        prompt.getButtonTypes().setAll(use, skip);
-        if (prompt.showAndWait().orElse(skip) != use) {
-            return Optional.empty();
-        }
-
-        if (justSayNoCards.size() == 1) {
-            return Optional.of(justSayNoCards.getFirst());
-        }
-        return Optional.of(chooseCard("Choose Just Say No", justSayNoCards));
     }
 
     private List<Player> opponents() {
@@ -620,22 +479,6 @@ public class MonopolyDealFxApplication extends Application {
         return player.getBoardState().getAllProperties().values().stream()
                 .flatMap(List::stream)
                 .toList();
-    }
-
-    private List<Card> tableCards(Player player) {
-        List<Card> cards = new ArrayList<>(player.getBank());
-        player.getBoardState().getAllProperties().values().forEach(cards::addAll);
-        player.getBoardState().getAllImprovements().values().forEach(cards::addAll);
-        return cards;
-    }
-
-    private String cardLabel(Card card) {
-        return card.getName() + " (" + card.getType().name().replace('_', ' ')
-                + ", " + card.getMonetaryValue() + "M)";
-    }
-
-    private String readableColor(PropertyColor color) {
-        return color.name().replace('_', ' ');
     }
 
     private boolean isPropertyLike(Card card) {
@@ -940,25 +783,9 @@ public class MonopolyDealFxApplication extends Application {
         try {
             action.run();
         } catch (RuntimeException exception) {
-            showError(exception.getMessage());
+            GuiDialogs.showError(exception.getMessage());
             refresh();
         }
-    }
-
-    private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Move blocked");
-        alert.setHeaderText("That move is not available");
-        alert.setContentText(message == null ? "Unknown error" : message);
-        alert.showAndWait();
-    }
-
-    private void showInfo(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Action");
-        alert.setHeaderText("More choices needed");
-        alert.setContentText(message);
-        alert.showAndWait();
     }
 
     private void log(String message) {
