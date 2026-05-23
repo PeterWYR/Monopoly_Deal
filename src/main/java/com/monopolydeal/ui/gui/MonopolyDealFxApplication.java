@@ -15,7 +15,6 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -25,13 +24,11 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -204,7 +201,7 @@ public class MonopolyDealFxApplication extends Application {
         wrapper.setPrefWidth(320);
         wrapper.setStyle(GuiStyles.PANEL);
 
-        Label title = sectionTitle("Events");
+        Label title = GameTableRenderer.sectionTitle("Events");
         eventLog = new VBox(8);
         eventLog.setPadding(new Insets(3));
         ScrollPane scrollPane = new ScrollPane(eventLog);
@@ -494,13 +491,21 @@ public class MonopolyDealFxApplication extends Application {
         statusLabel.setText(game.getGameState().name());
         turnLabel.setText(game.getTurnState().name());
         actionsLabel.setText("Actions " + game.getActionsPlayedThisTurn() + "/3");
-        renderCurrentPlayer(game.getCurrentPlayer());
-        renderOpponents(game);
-        renderHand(game.getCurrentPlayer());
+        GameTableRenderer.renderCurrentPlayer(currentPlayerPanel, game.getCurrentPlayer());
+        GameTableRenderer.renderOpponents(opponentsPanel, game);
+        renderHand(game);
         updateControlAvailability(game);
         if (game.getGameState() == GameState.FINISHED && game.getWinner() != null) {
             log(game.getWinner().getName() + " won the game.");
         }
+    }
+
+    private void renderHand(Game game) {
+        GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
+            selectedCard = card;
+            renderHand(game());
+            updateControlAvailability(game());
+        });
     }
 
     private void updateControlAvailability(Game game) {
@@ -601,182 +606,6 @@ public class MonopolyDealFxApplication extends Application {
         return targetProperties(player).stream()
                 .filter(card -> !player.getBoardState().isCompleteSet(player.getBoardState().getPropertyColor(card)))
                 .toList();
-    }
-
-    private void renderCurrentPlayer(Player player) {
-        currentPlayerPanel.getChildren().setAll(
-                sectionTitle("Current Player"),
-                playerHeader(player),
-                metric("Hand", String.valueOf(player.getHandSize())),
-                metric("Bank", totalValue(player.getBank()) + "M"),
-                sectionTitle("Bank"),
-                cardFlow(player.getBank(), false),
-                sectionTitle("Properties"),
-                propertyGrid(player));
-    }
-
-    private void renderOpponents(Game game) {
-        opponentsPanel.getChildren().clear();
-        opponentsPanel.getChildren().add(sectionTitle("Players"));
-        for (Player player : game.getPlayers()) {
-            if (player == game.getCurrentPlayer()) {
-                continue;
-            }
-            VBox panel = new VBox(12);
-            panel.setPadding(new Insets(16));
-            panel.setStyle("-fx-background-color: rgba(255,255,255,0.82);"
-                    + "-fx-background-radius: 8; -fx-border-radius: 8;"
-                    + "-fx-border-color: rgba(20,54,48,0.12);");
-            panel.getChildren().addAll(
-                    playerHeader(player),
-                    metric("Hand", String.valueOf(player.getHandSize())),
-                    metric("Bank", totalValue(player.getBank()) + "M"),
-                    propertyGrid(player));
-            opponentsPanel.getChildren().add(panel);
-        }
-    }
-
-    private void renderHand(Player player) {
-        handPane.getChildren().clear();
-        for (Card card : player.getHand()) {
-            StackPane view = cardView(card);
-            view.setStyle(view.getStyle() + "-fx-cursor: hand;");
-            if (card == selectedCard) {
-                view.setStyle(view.getStyle()
-                        + "-fx-border-color: #f4d35e;"
-                        + "-fx-effect: dropshadow(gaussian, rgba(244,211,94,0.72), 18, 0.35, 0, 0);");
-            }
-            view.setOnMouseClicked(event -> {
-                selectedCard = card;
-                renderHand(player);
-                updateControlAvailability(game());
-            });
-            handPane.getChildren().add(view);
-        }
-    }
-
-    private VBox propertyGrid(Player player) {
-        VBox grid = new VBox(8);
-        Map<PropertyColor, List<Card>> properties = new EnumMap<>(player.getBoardState().getAllProperties());
-        Map<PropertyColor, List<ActionCard>> improvements = new EnumMap<>(player.getBoardState().getAllImprovements());
-        for (PropertyColor color : PropertyColor.values()) {
-            List<Card> cards = properties.getOrDefault(color, List.of());
-            if (cards.isEmpty()) {
-                continue;
-            }
-            VBox row = new VBox(6);
-            HBox propertyLine = new HBox(8);
-            propertyLine.setAlignment(Pos.CENTER_LEFT);
-            Label colorChip = new Label(color.name().replace('_', ' '));
-            colorChip.setMinWidth(104);
-            colorChip.setStyle("-fx-padding: 7 9; -fx-background-radius: 7;"
-                    + "-fx-text-fill: white; -fx-font-size: 10; -fx-font-weight: 900;"
-                    + "-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
-            FlowPane cardsPane = cardFlow(cards, false);
-            propertyLine.getChildren().addAll(colorChip, cardsPane);
-            row.getChildren().add(propertyLine);
-            List<ActionCard> colorImprovements = improvements.getOrDefault(color, List.of());
-            if (!colorImprovements.isEmpty()) {
-                HBox improvementLine = new HBox(8);
-                improvementLine.setAlignment(Pos.CENTER_LEFT);
-                Label improvementLabel = new Label("Buildings");
-                improvementLabel.setMinWidth(104);
-                improvementLabel.setStyle("-fx-padding: 6 9; -fx-background-radius: 7;"
-                        + "-fx-text-fill: #24443d; -fx-font-size: 10; -fx-font-weight: 900;"
-                        + "-fx-background-color: rgba(20,54,48,0.10);");
-                improvementLine.getChildren().addAll(improvementLabel, cardFlow(new ArrayList<>(colorImprovements), false));
-                row.getChildren().add(improvementLine);
-            }
-            grid.getChildren().add(row);
-        }
-        if (grid.getChildren().isEmpty()) {
-            Label empty = new Label("No properties");
-            GuiStyles.applyEmptyLabel(empty);
-            grid.getChildren().add(empty);
-        }
-        return grid;
-    }
-
-    private FlowPane cardFlow(List<Card> cards, boolean selectable) {
-        FlowPane flow = new FlowPane(8, 8);
-        for (Card card : cards) {
-            StackPane view = cardView(card, true);
-            if (selectable) {
-                view.setOnMouseClicked(event -> selectedCard = card);
-            }
-            flow.getChildren().add(view);
-        }
-        if (cards.isEmpty()) {
-            Label empty = new Label("Empty");
-            GuiStyles.applyEmptyLabel(empty);
-            flow.getChildren().add(empty);
-        }
-        return flow;
-    }
-
-    private StackPane cardView(Card card) {
-        return cardView(card, false);
-    }
-
-    private StackPane cardView(Card card, boolean mini) {
-        VBox body = new VBox(6);
-        body.setAlignment(Pos.TOP_LEFT);
-        body.setPadding(new Insets(10));
-
-        Label type = new Label(card.getType().name().replace('_', ' '));
-        type.setStyle("-fx-font-size: 10; -fx-font-weight: 900; -fx-text-fill: rgba(20,38,35,0.62);");
-        Label name = new Label(card.getName());
-        name.setStyle("-fx-font-size: " + (mini ? 11 : 14)
-                + "; -fx-font-weight: 900; -fx-text-fill: #142c27;");
-        name.setWrapText(true);
-        Label value = new Label(card.getMonetaryValue() + "M");
-        value.setStyle("-fx-font-size: " + (mini ? 14 : 18)
-                + "; -fx-font-weight: 900; -fx-text-fill: #d71f32;");
-
-        body.getChildren().addAll(type, name, value);
-        StackPane wrapper = new StackPane(body);
-        wrapper.setStyle(GuiStyles.CARD_BASE
-                + (mini ? GuiStyles.MINI_CARD_SIZE : "")
-                + GuiStyles.cardBackground(card));
-        return wrapper;
-    }
-
-    private HBox playerHeader(Player player) {
-        HBox header = new HBox(10);
-        header.setAlignment(Pos.CENTER_LEFT);
-        Label avatar = new Label(player.getName().substring(0, 1).toUpperCase());
-        avatar.setMinWidth(36);
-        avatar.setMinHeight(36);
-        avatar.setAlignment(Pos.CENTER);
-        avatar.setStyle("-fx-background-radius: 999; -fx-background-color: #d71f32;"
-                + "-fx-text-fill: white; -fx-font-weight: 900;");
-        Label name = new Label(player.getName());
-        name.setStyle("-fx-font-size: 19; -fx-font-weight: 900; -fx-text-fill: #14352f;");
-        header.getChildren().addAll(avatar, name);
-        return header;
-    }
-
-    private HBox metric(String label, String value) {
-        HBox box = new HBox(8);
-        box.setAlignment(Pos.CENTER_LEFT);
-        box.setPadding(new Insets(8, 10, 8, 10));
-        box.setStyle("-fx-background-color: rgba(20,54,48,0.08); -fx-background-radius: 7;");
-        Label key = new Label(label);
-        key.setStyle("-fx-text-fill: #56716a; -fx-font-size: 12; -fx-font-weight: 800;");
-        Label val = new Label(value);
-        val.setStyle("-fx-text-fill: #14352f; -fx-font-size: 14; -fx-font-weight: 900;");
-        box.getChildren().addAll(key, val);
-        return box;
-    }
-
-    private Label sectionTitle(String text) {
-        Label label = new Label(text);
-        label.setStyle("-fx-font-size: 13; -fx-font-weight: 900; -fx-text-fill: #24443d;");
-        return label;
-    }
-
-    private int totalValue(List<Card> cards) {
-        return cards.stream().mapToInt(Card::getMonetaryValue).sum();
     }
 
     private void runSafely(Runnable action) {
