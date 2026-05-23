@@ -4,12 +4,9 @@ import com.monopolydeal.controller.GameController;
 import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
-import com.monopolydeal.domain.card.RentCard;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
-import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.domain.value.ActionType;
-import com.monopolydeal.domain.value.CardType;
 import com.monopolydeal.domain.value.PropertyColor;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -260,7 +257,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private void playSelectedProperty() {
         Card card = requireSelectedCard();
-        if (!isPropertyLike(card)) {
+        if (!GuiMoveAvailability.isPropertyLike(card)) {
             throw new IllegalArgumentException("Selected card is not a property.");
         }
         PropertyColor color = GuiDialogs.choosePropertyColor(card);
@@ -411,14 +408,10 @@ public class MonopolyDealFxApplication extends Application {
 
     private PropertyColor chooseRentColor(ActionCard rentCard) {
         List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                .filter(color -> canChargeRent(rentCard, color))
+                .filter(color -> GuiMoveAvailability.canChargeRent(rentCard, color))
                 .sorted(Comparator.comparing(Enum::name))
                 .toList();
         return GuiDialogs.chooseRentColor(rentCard, colors);
-    }
-
-    private boolean canChargeRent(ActionCard rentCard, PropertyColor color) {
-        return !(rentCard instanceof RentCard typedRent) || typedRent.canCharge(color);
     }
 
     private ActionCard chooseRentCard() {
@@ -478,11 +471,6 @@ public class MonopolyDealFxApplication extends Application {
                 .toList();
     }
 
-    private boolean isPropertyLike(Card card) {
-        return card != null
-                && (card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY);
-    }
-
     private void refresh() {
         Game game = game();
         if (game == null) {
@@ -509,103 +497,18 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private void updateControlAvailability(Game game) {
-        boolean inProgress = game.getGameState() == GameState.IN_PROGRESS;
-        boolean drawPhase = game.getTurnState() == TurnState.DRAW;
-        boolean actionPhase = game.getTurnState() == TurnState.ACTION;
-        boolean canSpendOneAction = actionPhase && game.getActionsPlayedThisTurn() < 3;
-
-        setButtonEnabled(drawButton, inProgress && drawPhase);
-        setButtonEnabled(bankButton, inProgress && canSpendOneAction && canBankSelectedCard());
-        setButtonEnabled(propertyButton, inProgress && canSpendOneAction && isPropertyLike(selectedCard));
-        setButtonEnabled(actionButton, inProgress && canPlaySelectedAction(game));
-        setButtonEnabled(endTurnButton, inProgress && !drawPhase);
+        GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
+        setButtonEnabled(drawButton, controls.draw());
+        setButtonEnabled(bankButton, controls.bank());
+        setButtonEnabled(propertyButton, controls.property());
+        setButtonEnabled(actionButton, controls.action());
+        setButtonEnabled(endTurnButton, controls.endTurn());
     }
 
     private void setButtonEnabled(Button button, boolean enabled) {
         if (button != null) {
             button.setDisable(!enabled);
         }
-    }
-
-    private boolean canBankSelectedCard() {
-        return selectedCard != null
-                && (selectedCard.getType() == CardType.MONEY || selectedCard.getType() == CardType.ACTION);
-    }
-
-    private boolean canPlaySelectedAction(Game game) {
-        if (!(selectedCard instanceof ActionCard actionCard)
-                || game.getTurnState() != TurnState.ACTION
-                || game.getActionsPlayedThisTurn() >= 3) {
-            return false;
-        }
-        return switch (actionCard.getActionType()) {
-            case PASS_GO -> true;
-            case HOUSE -> hasBuildableHouseSet(game.getCurrentPlayer());
-            case HOTEL -> hasBuildableHotelSet(game.getCurrentPlayer());
-            case DEBT_COLLECTOR, BIRTHDAY -> !opponents().isEmpty();
-            case RENT -> hasChargeableRentColor(actionCard);
-            case DOUBLE_RENT -> game.getActionsPlayedThisTurn() <= 1
-                    && hasRentCardForDoubleRent(actionCard)
-                    && hasAnyChargeableRentColor();
-            case SLY_DEAL -> opponents().stream().anyMatch(player -> !stealableProperties(player).isEmpty());
-            case FORCED_DEAL -> !tradableProperties(game.getCurrentPlayer()).isEmpty()
-                    && opponents().stream().anyMatch(player -> !tradableProperties(player).isEmpty());
-            case DEAL_BREAKER -> opponents().stream().anyMatch(this::hasCompleteSet);
-            case JUST_SAY_NO -> false;
-        };
-    }
-
-    private boolean hasBuildableHouseSet(Player player) {
-        return player.getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
-                        && player.getBoardState().getImprovements(color).stream()
-                        .noneMatch(card -> card.getActionType() == ActionType.HOUSE));
-    }
-
-    private boolean hasBuildableHotelSet(Player player) {
-        return player.getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
-                        && player.getBoardState().getImprovements(color).stream()
-                        .anyMatch(card -> card.getActionType() == ActionType.HOUSE)
-                        && player.getBoardState().getImprovements(color).stream()
-                        .noneMatch(card -> card.getActionType() == ActionType.HOTEL));
-    }
-
-    private boolean hasChargeableRentColor(ActionCard rentCard) {
-        return game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> canChargeRent(rentCard, color));
-    }
-
-    private boolean hasAnyChargeableRentColor() {
-        return game().getCurrentPlayer().getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .filter(card -> card.getActionType() == ActionType.RENT)
-                .anyMatch(this::hasChargeableRentColor);
-    }
-
-    private boolean hasRentCardForDoubleRent(ActionCard doubleRentCard) {
-        return game().getCurrentPlayer().getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .anyMatch(card -> card != doubleRentCard && card.getActionType() == ActionType.RENT);
-    }
-
-    private boolean hasCompleteSet(Player player) {
-        return player.getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> player.getBoardState().isCompleteSet(color));
-    }
-
-    private List<Card> stealableProperties(Player player) {
-        return targetProperties(player).stream()
-                .filter(card -> !player.getBoardState().isCompleteSet(player.getBoardState().getPropertyColor(card)))
-                .toList();
-    }
-
-    private List<Card> tradableProperties(Player player) {
-        return targetProperties(player).stream()
-                .filter(card -> !player.getBoardState().isCompleteSet(player.getBoardState().getPropertyColor(card)))
-                .toList();
     }
 
     private void runSafely(Runnable action) {
