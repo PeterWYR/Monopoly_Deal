@@ -8,6 +8,7 @@ import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
+import com.monopolydeal.service.RentCalculator;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -32,9 +33,13 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class MonopolyDealFxApplication extends Application {
+    private static final int DEBT_COLLECTOR_AMOUNT = 5;
+    private static final int BIRTHDAY_AMOUNT = 2;
+
     private static GameController configuredController;
 
     private GameController gameController;
+    private final RentCalculator rentCalculator = new RentCalculator();
     private BorderPane root;
     private VBox eventLog;
     private FlowPane handPane;
@@ -311,7 +316,8 @@ public class MonopolyDealFxApplication extends Application {
         if (tryCancelWithJustSayNo(actionCard, target)) {
             return;
         }
-        List<Card> payments = choosePaymentCards(target, "Collect 5M from " + target.getName());
+        List<Card> payments = choosePaymentCards(target,
+                "Collect debt from " + target.getName(), DEBT_COLLECTOR_AMOUNT);
         gameController.playDebtCollector(actionCard, target, payments);
         log(game().getCurrentPlayer().getName() + " collected debt from " + target.getName() + ".");
     }
@@ -324,7 +330,8 @@ public class MonopolyDealFxApplication extends Application {
         }
         Map<Player, List<Card>> payments = new java.util.LinkedHashMap<>();
         for (Player player : opponents()) {
-            payments.put(player, choosePaymentCards(player, "Birthday payment from " + player.getName()));
+            payments.put(player, choosePaymentCards(player,
+                    "Birthday payment from " + player.getName(), BIRTHDAY_AMOUNT));
         }
         gameController.playBirthday(actionCard, payments);
         log(game().getCurrentPlayer().getName() + " charged every player for birthday.");
@@ -336,7 +343,9 @@ public class MonopolyDealFxApplication extends Application {
             return;
         }
         PropertyColor color = chooseRentColor(rentCard);
-        List<Card> payments = choosePaymentCards(target, "Rent payment from " + target.getName());
+        int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color);
+        List<Card> payments = choosePaymentCards(target,
+                "Rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
         gameController.playRent(rentCard, color, target, payments);
         log(game().getCurrentPlayer().getName() + " charged " + target.getName()
                 + " rent on " + GuiDialogs.readableColor(color) + ".");
@@ -349,7 +358,9 @@ public class MonopolyDealFxApplication extends Application {
             return;
         }
         PropertyColor color = chooseRentColor(rentCard);
-        List<Card> payments = choosePaymentCards(target, "Double rent payment from " + target.getName());
+        int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color) * 2;
+        List<Card> payments = choosePaymentCards(target,
+                "Double rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
         gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
         log(game().getCurrentPlayer().getName() + " doubled rent against " + target.getName() + ".");
     }
@@ -434,8 +445,8 @@ public class MonopolyDealFxApplication extends Application {
         return GuiDialogs.chooseOwnedColor(title, player, completeOnly);
     }
 
-    private List<Card> choosePaymentCards(Player payer, String title) {
-        return GuiDialogs.choosePaymentCards(payer, title);
+    private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
+        return GuiDialogs.choosePaymentCards(payer, title, amountDue);
     }
 
     private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {
