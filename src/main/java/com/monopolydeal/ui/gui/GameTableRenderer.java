@@ -25,6 +25,7 @@ final class GameTableRenderer {
     }
 
     static void renderCurrentPlayer(VBox currentPlayerPanel, Player player) {
+        currentPlayerPanel.setStyle(GuiStyles.CURRENT_PLAYER_PANEL);
         currentPlayerPanel.getChildren().setAll(
                 sectionTitle("Current Player"),
                 playerHeader(player),
@@ -47,7 +48,8 @@ final class GameTableRenderer {
             panel.setPadding(new Insets(16));
             panel.setStyle("-fx-background-color: rgba(255,255,255,0.82);"
                     + "-fx-background-radius: 8; -fx-border-radius: 8;"
-                    + "-fx-border-color: rgba(20,54,48,0.12);");
+                    + "-fx-border-color: rgba(20,54,48,0.12);"
+                    + "-fx-effect: dropshadow(gaussian, rgba(20,54,48,0.10), 10, 0.18, 0, 2);");
             panel.getChildren().addAll(
                     playerHeader(player),
                     metric("Hand", String.valueOf(player.getHandSize())),
@@ -90,13 +92,21 @@ final class GameTableRenderer {
             VBox row = new VBox(6);
             HBox propertyLine = new HBox(8);
             propertyLine.setAlignment(Pos.CENTER_LEFT);
-            Label colorChip = new Label(color.name().replace('_', ' '));
-            colorChip.setMinWidth(104);
+            boolean complete = player.getBoardState().isCompleteSet(color);
+            Label colorChip = new Label(color.name().replace('_', ' ')
+                    + "  " + cards.size() + "/" + color.getSetSize());
+            colorChip.setMinWidth(124);
             colorChip.setStyle("-fx-padding: 7 9; -fx-background-radius: 7;"
                     + "-fx-text-fill: white; -fx-font-size: 10; -fx-font-weight: 900;"
                     + "-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
+            Label setState = new Label(complete ? "COMPLETE SET" : "Open Set");
+            setState.setStyle("-fx-padding: 6 8; -fx-background-radius: 7;"
+                    + "-fx-font-size: 10; -fx-font-weight: 900;"
+                    + (complete
+                    ? "-fx-background-color: rgba(35,122,80,0.15); -fx-text-fill: #237a50;"
+                    : "-fx-background-color: rgba(20,54,48,0.08); -fx-text-fill: #56716a;"));
             FlowPane cardsPane = cardFlow(cards);
-            propertyLine.getChildren().addAll(colorChip, cardsPane);
+            propertyLine.getChildren().addAll(colorChip, setState, cardsPane);
             row.getChildren().add(propertyLine);
             List<ActionCard> colorImprovements = improvements.getOrDefault(color, List.of());
             if (!colorImprovements.isEmpty()) {
@@ -140,7 +150,13 @@ final class GameTableRenderer {
     private static StackPane cardView(Card card, boolean mini) {
         VBox body = new VBox(6);
         body.setAlignment(Pos.TOP_LEFT);
-        body.setPadding(new Insets(10));
+        body.setPadding(new Insets(0, 10, 10, 10));
+
+        Label accent = new Label();
+        accent.setMinHeight(8);
+        accent.setMaxWidth(Double.MAX_VALUE);
+        accent.setStyle("-fx-background-radius: 8 8 0 0;"
+                + "-fx-background-color: " + GuiStyles.cardAccent(card) + ";");
 
         Label type = new Label(card.getType().name().replace('_', ' '));
         type.setStyle("-fx-font-size: 10; -fx-font-weight: 900; -fx-text-fill: rgba(20,38,35,0.62);");
@@ -152,7 +168,7 @@ final class GameTableRenderer {
         value.setStyle("-fx-font-size: " + (mini ? 14 : 18)
                 + "; -fx-font-weight: 900; -fx-text-fill: #d71f32;");
 
-        body.getChildren().addAll(type, name, value);
+        body.getChildren().addAll(accent, type, name, value);
         StackPane wrapper = new StackPane(body);
         wrapper.setStyle(GuiStyles.CARD_BASE
                 + (mini ? GuiStyles.MINI_CARD_SIZE : "")

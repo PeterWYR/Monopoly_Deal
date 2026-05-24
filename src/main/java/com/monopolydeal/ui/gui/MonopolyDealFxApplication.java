@@ -6,6 +6,7 @@ import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
+import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
 import com.monopolydeal.service.RentCalculator;
@@ -48,6 +49,7 @@ public class MonopolyDealFxApplication extends Application {
     private Label statusLabel;
     private Label turnLabel;
     private Label actionsLabel;
+    private Label handHintLabel;
     private Button drawButton;
     private Button bankButton;
     private Button propertyButton;
@@ -182,7 +184,7 @@ public class MonopolyDealFxApplication extends Application {
     private VBox buildCurrentPlayerPanel() {
         currentPlayerPanel = new VBox(14);
         currentPlayerPanel.setPadding(new Insets(18));
-        currentPlayerPanel.setStyle(GuiStyles.PANEL);
+        currentPlayerPanel.setStyle(GuiStyles.CURRENT_PLAYER_PANEL);
         currentPlayerPanel.setPrefWidth(300);
         return currentPlayerPanel;
     }
@@ -225,6 +227,12 @@ public class MonopolyDealFxApplication extends Application {
         HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_LEFT);
 
+        handHintLabel = new Label();
+        handHintLabel.setWrapText(true);
+        handHintLabel.setStyle("-fx-padding: 8 10; -fx-background-radius: 7;"
+                + "-fx-background-color: rgba(255,255,255,0.08);"
+                + "-fx-text-fill: #f3ead0; -fx-font-size: 12; -fx-font-weight: 800;");
+
         drawButton = actionButton("Draw", this::drawForCurrentPlayer);
         bankButton = actionButton("Bank", this::bankSelectedCard);
         propertyButton = actionButton("Property", this::playSelectedProperty);
@@ -236,7 +244,7 @@ public class MonopolyDealFxApplication extends Application {
         handPane = new FlowPane(10, 10);
         handPane.setMinHeight(150);
 
-        wrapper.getChildren().addAll(actions, handPane);
+        wrapper.getChildren().addAll(handHintLabel, actions, handPane);
         return wrapper;
     }
 
@@ -501,6 +509,7 @@ public class MonopolyDealFxApplication extends Application {
         statusLabel.setText(game.getGameState().name());
         turnLabel.setText(game.getTurnState().name());
         actionsLabel.setText("Actions " + game.getActionsPlayedThisTurn() + "/3");
+        handHintLabel.setText(handHint(game));
         GameTableRenderer.renderCurrentPlayer(currentPlayerPanel, game.getCurrentPlayer());
         GameTableRenderer.renderOpponents(opponentsPanel, game);
         renderHand(game);
@@ -516,6 +525,19 @@ public class MonopolyDealFxApplication extends Application {
             renderHand(game());
             updateControlAvailability(game());
         });
+    }
+
+    private String handHint(Game game) {
+        if (game.getGameState() == GameState.FINISHED) {
+            return "Game over. Start a new game to play again.";
+        }
+        if (game.getTurnState() == TurnState.DRAW) {
+            return game.getCurrentPlayer().getName() + " must draw before playing cards.";
+        }
+        if (game.getTurnState() == TurnState.DISCARD) {
+            return "Discard down to 7 cards, then end the turn.";
+        }
+        return "Select a hand card, then choose Bank, Property, Action, or End Turn.";
     }
 
     private void updateControlAvailability(Game game) {

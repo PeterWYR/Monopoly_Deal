@@ -13,6 +13,8 @@ final class GuiStyles {
             + "linear-gradient(to bottom right, #0f332d, #175242 58%, #e0be68);";
     static final String PANEL = "-fx-background-color: rgba(255,255,255,0.92);"
             + "-fx-border-color: rgba(14,43,37,0.12);";
+    static final String CURRENT_PLAYER_PANEL = "-fx-background-color: rgba(255,255,255,0.96);"
+            + "-fx-border-color: rgba(244,211,94,0.70); -fx-border-width: 0 3 0 0;";
     static final String CARD_BASE = "-fx-pref-width: 118; -fx-pref-height: 142;"
             + "-fx-background-radius: 8; -fx-border-radius: 8; -fx-border-width: 2;"
             + "-fx-border-color: rgba(8,28,25,0.18);"
@@ -52,10 +54,20 @@ final class GuiStyles {
     static String cardBackground(Card card) {
         return switch (card.getType()) {
             case MONEY -> "-fx-background-color: linear-gradient(to bottom, #e8f5cf, #b4d36f);";
-            case PROPERTY -> "-fx-background-color: linear-gradient(to bottom, #f7fbff, #b8d4ea);";
+            case PROPERTY -> "-fx-background-color: linear-gradient(to bottom, #f8fbff, #c5dff1);";
             case WILD_PROPERTY -> "-fx-background-color: linear-gradient(to bottom right, #f9e27d, #72c0a2 48%, #5b7dd8);";
             case ACTION -> "-fx-background-color: linear-gradient(to bottom, #ffe4e7, #f4a0aa);";
             case RULE -> "-fx-background-color: linear-gradient(to bottom, #eeeeee, #cccccc);";
+        };
+    }
+
+    static String cardAccent(Card card) {
+        return switch (card.getType()) {
+            case MONEY -> "#6f9d35";
+            case PROPERTY -> "#3578a8";
+            case WILD_PROPERTY -> "#6b5fd6";
+            case ACTION -> "#d71f32";
+            case RULE -> "#777777";
         };
     }
 
