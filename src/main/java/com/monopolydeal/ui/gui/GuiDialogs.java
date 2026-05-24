@@ -113,145 +113,153 @@ final class GuiDialogs {
         return cardsByLabel.get(chosen);
     }
 
-        static List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
-            List<Card> available = tableCards(payer);
-            if (available.isEmpty()) {
-                return List.of();
-            }
-            int requiredAmount = Math.min(amountDue, available.stream().mapToInt(Card::getMonetaryValue).sum());
-
-            Dialog<List<Card>> dialog = new Dialog<>();
-            dialog.setTitle("Choose Payment");
-            dialog.setHeaderText(title);
-            ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
-            dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
-
-            VBox content = new VBox(10);
-            content.setPadding(new Insets(8));
-            Label summary = new Label();
-            summary.setStyle("-fx-font-weight: 900; -fx-text-fill: #14352f;");
-            content.getChildren().add(summary);
-
-            List<CheckBox> boxes = new ArrayList<>();
-            addPaymentGroup(content, boxes, "Bank", payer.getBank());
-            addPaymentGroup(content, boxes, "Properties", payer.getBoardState().getAllProperties().values().stream()
-                    .flatMap(List::stream)
-                    .toList());
-            addPaymentGroup(content, boxes, "Buildings", payer.getBoardState().getAllImprovements().values().stream()
-                    .flatMap(List::stream)
-                    .toList());
-
-            ScrollPane scrollPane = new ScrollPane(content);
-            scrollPane.setFitToWidth(true);
-            scrollPane.setPrefViewportHeight(Math.min(320, 44 + available.size() * 34));
-            dialog.getDialogPane().setContent(scrollPane);
-            Button confirmButton = (Button) dialog.getDialogPane().lookupButton(confirm);
-            Runnable updateSummary = () -> {
-                int selectedTotal = selectedPaymentTotal(boxes);
-                summary.setText("Due " + amountDue + "M   Required " + requiredAmount + "M   Selected " + selectedTotal + "M");
-                summary.setStyle("-fx-font-weight: 900; -fx-text-fill: "
-                        + (selectedTotal >= requiredAmount ? "#237a50;" : "#c92e2f;"));
-                confirmButton.setDisable(requiredAmount > 0 && selectedTotal < requiredAmount);
-            };
-            boxes.forEach(box -> box.selectedProperty().addListener((observable, oldValue, newValue) -> updateSummary.run()));
-            updateSummary.run();
-            dialog.setResultConverter(button -> {
-                if (button != confirm) {
-                    return null;
-                }
-                return boxes.stream()
-                        .filter(CheckBox::isSelected)
-                        .map(box -> (Card) box.getUserData())
-                        .toList();
-            });
-            Optional<List<Card>> result = dialog.showAndWait();
-            return result.orElseThrow(() -> new IllegalArgumentException("No payment selected."));
+    static List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
+        List<Card> available = tableCards(payer);
+        if (available.isEmpty()) {
+            return List.of();
         }
+        int requiredAmount = Math.min(amountDue, available.stream().mapToInt(Card::getMonetaryValue).sum());
 
-        private static void addPaymentGroup(VBox content, List<CheckBox> boxes, String title, List<? extends Card> cards) {
-            if (cards.isEmpty()) {
-                return;
-            }
-            Label group = new Label(title);
-            group.setStyle("-fx-padding: 8 0 0 0; -fx-font-size: 12; -fx-font-weight: 900; -fx-text-fill: #56716a;");
-            content.getChildren().add(group);
-            for (Card card : cards) {
-                CheckBox box = new CheckBox(cardLabel(card));
-                box.setUserData(card);
-                boxes.add(box);
-                content.getChildren().add(box);
-            }
-        }
+        Dialog<List<Card>> dialog = new Dialog<>();
+        dialog.setTitle("Choose Payment");
+        dialog.setHeaderText(title);
+        ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
 
-        private static int selectedPaymentTotal(List<CheckBox> boxes) {
+        VBox content = new VBox(10);
+        content.setPadding(new Insets(8));
+        Label summary = new Label();
+        summary.setStyle("-fx-font-weight: 900; -fx-text-fill: #14352f;");
+        content.getChildren().add(summary);
+
+        List<CheckBox> boxes = new ArrayList<>();
+        addPaymentGroup(content, boxes, "Bank", payer.getBank());
+        addPaymentGroup(content, boxes, "Properties", payer.getBoardState().getAllProperties().values().stream()
+                .flatMap(List::stream)
+                .toList());
+        addPaymentGroup(content, boxes, "Buildings", payer.getBoardState().getAllImprovements().values().stream()
+                .flatMap(List::stream)
+                .toList());
+
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefViewportHeight(Math.min(320, 44 + available.size() * 34));
+        dialog.getDialogPane().setContent(scrollPane);
+        Button confirmButton = (Button) dialog.getDialogPane().lookupButton(confirm);
+        Runnable updateSummary = () -> {
+            int selectedTotal = selectedPaymentTotal(boxes);
+            summary.setText("Due " + amountDue + "M   Required " + requiredAmount + "M   Selected " + selectedTotal + "M");
+            summary.setStyle("-fx-font-weight: 900; -fx-text-fill: "
+                    + (selectedTotal >= requiredAmount ? "#237a50;" : "#c92e2f;"));
+            confirmButton.setDisable(requiredAmount > 0 && selectedTotal < requiredAmount);
+        };
+        boxes.forEach(box -> box.selectedProperty().addListener((observable, oldValue, newValue) -> updateSummary.run()));
+        updateSummary.run();
+        dialog.setResultConverter(button -> {
+            if (button != confirm) {
+                return null;
+            }
             return boxes.stream()
                     .filter(CheckBox::isSelected)
                     .map(box -> (Card) box.getUserData())
-                    .mapToInt(Card::getMonetaryValue)
-                    .sum();
-        }
-
-        static Optional<ActionCard> chooseJustSayNoCard(Player responder, String actionName) {
-            List<ActionCard> justSayNoCards = responder.getHand().stream()
-                    .filter(ActionCard.class::isInstance)
-                    .map(ActionCard.class::cast)
-                    .filter(card -> card.getActionType() == ActionType.JUST_SAY_NO)
                     .toList();
-            if (justSayNoCards.isEmpty()) {
-                return Optional.empty();
-            }
+        });
+        Optional<List<Card>> result = dialog.showAndWait();
+        return result.orElseThrow(() -> new IllegalArgumentException("No payment selected."));
+    }
 
-            ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
-            ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
-            Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
-            prompt.setTitle("Reaction");
-            prompt.setHeaderText(responder.getName() + " can cancel " + actionName);
-            prompt.setContentText("Use Just Say No?");
-            prompt.getButtonTypes().setAll(use, skip);
-            if (prompt.showAndWait().orElse(skip) != use) {
-                return Optional.empty();
-            }
-
-            if (justSayNoCards.size() == 1) {
-                return Optional.of(justSayNoCards.getFirst());
-            }
-            return Optional.of(chooseCard("Choose Just Say No", justSayNoCards));
+    private static void addPaymentGroup(VBox content, List<CheckBox> boxes, String title, List<? extends Card> cards) {
+        if (cards.isEmpty()) {
+            return;
         }
-
-        static void showError(String message) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Move blocked");
-            alert.setHeaderText("That move is not available");
-            alert.setContentText(message == null ? "Unknown error" : message);
-            alert.showAndWait();
-        }
-
-        static void showInfo(String message) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Action");
-            alert.setHeaderText("More choices needed");
-            alert.setContentText(message);
-            alert.showAndWait();
-        }
-
-        static String readableColor(PropertyColor color) {
-            return color.name().replace('_', ' ');
-        }
-
-        private static List<Card> tableCards(Player player) {
-            List<Card> cards = new ArrayList<>(player.getBank());
-            player.getBoardState().getAllProperties().values().forEach(cards::addAll);
-            player.getBoardState().getAllImprovements().values().forEach(cards::addAll);
-            return cards;
-        }
-
-        private static String cardLabel(Card card) {
-            return card.getName() + " (" + card.getType().name().replace('_', ' ')
-                    + ", " + card.getMonetaryValue() + "M)";
-        }
-
-        private static boolean isPropertyLike(Card card) {
-            return card != null
-                    && (card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY);
+        Label group = new Label(title);
+        group.setStyle("-fx-padding: 8 0 0 0; -fx-font-size: 12; -fx-font-weight: 900; -fx-text-fill: #56716a;");
+        content.getChildren().add(group);
+        for (Card card : cards) {
+            CheckBox box = new CheckBox(cardLabel(card));
+            box.setUserData(card);
+            boxes.add(box);
+            content.getChildren().add(box);
         }
     }
+
+    private static int selectedPaymentTotal(List<CheckBox> boxes) {
+        return boxes.stream()
+                .filter(CheckBox::isSelected)
+                .map(box -> (Card) box.getUserData())
+                .mapToInt(Card::getMonetaryValue)
+                .sum();
+    }
+
+    static Optional<ActionCard> chooseJustSayNoCard(Player responder, String actionName) {
+        List<ActionCard> justSayNoCards = responder.getHand().stream()
+                .filter(ActionCard.class::isInstance)
+                .map(ActionCard.class::cast)
+                .filter(card -> card.getActionType() == ActionType.JUST_SAY_NO)
+                .toList();
+        if (justSayNoCards.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
+        ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
+        prompt.setTitle("Reaction");
+        prompt.setHeaderText(responder.getName() + " can cancel " + actionName);
+        prompt.setContentText("Use Just Say No?");
+        prompt.getButtonTypes().setAll(use, skip);
+        if (prompt.showAndWait().orElse(skip) != use) {
+            return Optional.empty();
+        }
+
+        if (justSayNoCards.size() == 1) {
+            return Optional.of(justSayNoCards.getFirst());
+        }
+        return Optional.of(chooseCard("Choose Just Say No", justSayNoCards));
+    }
+
+    static void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Move blocked");
+        alert.setHeaderText("That move is not available");
+        alert.setContentText(message == null ? "Unknown error" : message);
+        alert.showAndWait();
+    }
+
+    static void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Action");
+        alert.setHeaderText("More choices needed");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    static void showWinner(String winnerName) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Game Finished");
+        alert.setHeaderText(winnerName + " wins!");
+        alert.setContentText("They completed three full property sets.");
+        alert.showAndWait();
+    }
+
+    static String readableColor(PropertyColor color) {
+        return color.name().replace('_', ' ');
+    }
+
+    private static List<Card> tableCards(Player player) {
+        List<Card> cards = new ArrayList<>(player.getBank());
+        player.getBoardState().getAllProperties().values().forEach(cards::addAll);
+        player.getBoardState().getAllImprovements().values().forEach(cards::addAll);
+        return cards;
+    }
+
+    private static String cardLabel(Card card) {
+        return card.getName() + " (" + card.getType().name().replace('_', ' ')
+                + ", " + card.getMonetaryValue() + "M)";
+    }
+
+    private static boolean isPropertyLike(Card card) {
+        return card != null
+                && (card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY);
+    }
+}

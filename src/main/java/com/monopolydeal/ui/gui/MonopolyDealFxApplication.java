@@ -57,6 +57,7 @@ public class MonopolyDealFxApplication extends Application {
     private Button discardButton;
     private Button endTurnButton;
     private Card selectedCard;
+    private boolean winnerAnnounced;
 
     public static void setGameController(GameController gameController) {
         configuredController = Objects.requireNonNull(gameController, "gameController");
@@ -82,14 +83,18 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private void showStartScreen() {
-        VBox hero = new VBox(22);
+        VBox hero = new VBox(24);
         hero.setAlignment(Pos.CENTER_LEFT);
         hero.setPadding(new Insets(72));
         hero.setStyle(GuiStyles.START);
 
+        Label badge = new Label("JavaFX Monopoly Deal");
+        badge.setStyle("-fx-padding: 8 12; -fx-background-radius: 999;"
+                + "-fx-background-color: rgba(255,255,255,0.16);"
+                + "-fx-text-fill: #f7e7b2; -fx-font-size: 12; -fx-font-weight: 900;");
         Label title = new Label("Monopoly Deal");
         title.setStyle("-fx-font-size: 64; -fx-font-weight: 900; -fx-text-fill: white;");
-        Label subtitle = new Label("Engine-backed JavaFX table with fast turn controls and live board state.");
+        Label subtitle = new Label("A polished desktop table for the full core game: properties, rent, deals, payments, reactions, and turn flow.");
         subtitle.setMaxWidth(620);
         subtitle.setStyle("-fx-font-size: 18; -fx-text-fill: rgba(255,255,255,0.82);");
 
@@ -99,6 +104,12 @@ public class MonopolyDealFxApplication extends Application {
 
         HBox form = new HBox(12, playerOne, playerTwo, playerThree);
         form.setAlignment(Pos.CENTER_LEFT);
+
+        HBox highlights = new HBox(12,
+                startFeature("3 sets", "Win condition"),
+                startFeature("3 actions", "Per turn"),
+                startFeature("2-3 players", "Quick setup"));
+        highlights.setAlignment(Pos.CENTER_LEFT);
 
         Button start = new Button("Start Game");
         start.setStyle(GuiStyles.primaryButton() + "-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
@@ -112,11 +123,15 @@ public class MonopolyDealFxApplication extends Application {
                 return;
             }
             gameController.startGame(names);
+            winnerAnnounced = false;
             log("Game started with " + names.size() + " players.");
             showGameTable();
         });
 
-        VBox panel = new VBox(18, title, subtitle, form, start);
+        Label setupLabel = new Label("Players");
+        setupLabel.setStyle("-fx-font-size: 13; -fx-font-weight: 900; -fx-text-fill: rgba(255,255,255,0.72);");
+
+        VBox panel = new VBox(18, badge, title, subtitle, highlights, setupLabel, form, start);
         panel.setMaxWidth(760);
         hero.getChildren().add(panel);
         root.setCenter(hero);
@@ -124,6 +139,20 @@ public class MonopolyDealFxApplication extends Application {
         root.setLeft(null);
         root.setRight(null);
         root.setBottom(null);
+    }
+
+    private VBox startFeature(String value, String label) {
+        Label valueLabel = new Label(value);
+        valueLabel.setStyle("-fx-font-size: 18; -fx-font-weight: 900; -fx-text-fill: white;");
+        Label labelText = new Label(label);
+        labelText.setStyle("-fx-font-size: 11; -fx-font-weight: 800; -fx-text-fill: rgba(255,255,255,0.68);");
+        VBox box = new VBox(3, valueLabel, labelText);
+        box.setPadding(new Insets(12, 14, 12, 14));
+        box.setMinWidth(128);
+        box.setStyle("-fx-background-color: rgba(255,255,255,0.12);"
+                + "-fx-background-radius: 8; -fx-border-radius: 8;"
+                + "-fx-border-color: rgba(255,255,255,0.18);");
+        return box;
     }
 
     private TextField playerField(String text) {
@@ -298,8 +327,7 @@ public class MonopolyDealFxApplication extends Application {
             case SLY_DEAL -> playSlyDeal(actionCard);
             case FORCED_DEAL -> playForcedDeal(actionCard);
             case DEAL_BREAKER -> playDealBreaker(actionCard);
-            case JUST_SAY_NO ->
-                    GuiDialogs.showInfo("Just Say No is used as a reaction when another player targets you.");
+            case JUST_SAY_NO -> GuiDialogs.showInfo("Just Say No is used as a reaction when another player targets you.");
         }
         selectedCard = null;
         refresh();
@@ -514,72 +542,73 @@ public class MonopolyDealFxApplication extends Application {
         GameTableRenderer.renderOpponents(opponentsPanel, game);
         renderHand(game);
         updateControlAvailability(game);
-        if (game.getGameState() == GameState.FINISHED && game.getWinner() != null) {
-            log(game.getWinner().getName() + " won the game.");
+            if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
+                winnerAnnounced = true;
+                log(game.getWinner().getName() + " won the game.");
+                GuiDialogs.showWinner(game.getWinner().getName());
+            }
         }
-    }
 
-    private void renderHand(Game game) {
-        GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
-            selectedCard = card;
-            renderHand(game());
-            updateControlAvailability(game());
-        });
-    }
+        private void renderHand(Game game) {
+            GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
+                selectedCard = card;
+                renderHand(game());
+                updateControlAvailability(game());
+            });
+        }
 
-    private String handHint(Game game) {
-        if (game.getGameState() == GameState.FINISHED) {
-            return "Game over. Start a new game to play again.";
+        private String handHint(Game game) {
+            if (game.getGameState() == GameState.FINISHED) {
+                return "Game over. Start a new game to play again.";
+            }
+            if (game.getTurnState() == TurnState.DRAW) {
+                return game.getCurrentPlayer().getName() + " must draw before playing cards.";
+            }
+            if (game.getTurnState() == TurnState.DISCARD) {
+                return "Discard down to 7 cards, then end the turn.";
+            }
+            return "Select a hand card, then choose Bank, Property, Action, or End Turn.";
         }
-        if (game.getTurnState() == TurnState.DRAW) {
-            return game.getCurrentPlayer().getName() + " must draw before playing cards.";
-        }
-        if (game.getTurnState() == TurnState.DISCARD) {
-            return "Discard down to 7 cards, then end the turn.";
-        }
-        return "Select a hand card, then choose Bank, Property, Action, or End Turn.";
-    }
 
-    private void updateControlAvailability(Game game) {
-        GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
-        setButtonEnabled(drawButton, controls.draw());
-        setButtonEnabled(bankButton, controls.bank());
-        setButtonEnabled(propertyButton, controls.property());
-        setButtonEnabled(actionButton, controls.action());
-        setButtonEnabled(discardButton, controls.discard());
-        setButtonEnabled(endTurnButton, controls.endTurn());
-    }
-
-    private void setButtonEnabled(Button button, boolean enabled) {
-        if (button != null) {
-            button.setDisable(!enabled);
+        private void updateControlAvailability(Game game) {
+            GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
+            setButtonEnabled(drawButton, controls.draw());
+            setButtonEnabled(bankButton, controls.bank());
+            setButtonEnabled(propertyButton, controls.property());
+            setButtonEnabled(actionButton, controls.action());
+            setButtonEnabled(discardButton, controls.discard());
+            setButtonEnabled(endTurnButton, controls.endTurn());
         }
-    }
 
-    private void runSafely(Runnable action) {
-        try {
-            action.run();
-        } catch (RuntimeException exception) {
-            GuiDialogs.showError(exception.getMessage());
-            refresh();
+        private void setButtonEnabled(Button button, boolean enabled) {
+            if (button != null) {
+                button.setDisable(!enabled);
+            }
         }
-    }
 
-    private void log(String message) {
-        if (eventLog == null) {
-            return;
+        private void runSafely(Runnable action) {
+            try {
+                action.run();
+            } catch (RuntimeException exception) {
+                GuiDialogs.showError(exception.getMessage());
+                refresh();
+            }
         }
-        Label item = new Label(message);
-        item.setWrapText(true);
-        item.setStyle("-fx-padding: 9 10; -fx-background-color: rgba(20,54,48,0.08);"
-                + "-fx-background-radius: 7; -fx-text-fill: #24443d; -fx-font-size: 12;");
-        eventLog.getChildren().addFirst(item);
-        while (eventLog.getChildren().size() > 18) {
-            eventLog.getChildren().removeLast();
-        }
-    }
 
-    private Game game() {
-        return gameController.getGame();
-    }
-}
+        private void log(String message) {
+            if (eventLog == null) {
+                return;
+            }
+            Label item = new Label(message);
+            item.setWrapText(true);
+            item.setStyle("-fx-padding: 9 10; -fx-background-color: rgba(20,54,48,0.08);"
+                    + "-fx-background-radius: 7; -fx-text-fill: #24443d; -fx-font-size: 12;");
+            eventLog.getChildren().addFirst(item);
+            while (eventLog.getChildren().size() > 18) {
+                eventLog.getChildren().removeLast();
+            }
+        }
+
+        private Game game() {
+            return gameController.getGame();
+        }
