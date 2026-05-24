@@ -17,13 +17,14 @@ final class GuiMoveAvailability {
     private GuiMoveAvailability() {
     }
 
-    record Controls(boolean draw, boolean bank, boolean property, boolean action, boolean endTurn) {
+    record Controls(boolean draw, boolean bank, boolean property, boolean action, boolean discard, boolean endTurn) {
     }
 
     static Controls controlsFor(Game game, Card selectedCard) {
         boolean inProgress = game.getGameState() == GameState.IN_PROGRESS;
         boolean drawPhase = game.getTurnState() == TurnState.DRAW;
         boolean actionPhase = game.getTurnState() == TurnState.ACTION;
+        boolean discardPhase = game.getTurnState() == TurnState.DISCARD;
         boolean canSpendOneAction = actionPhase && game.getActionsPlayedThisTurn() < 3;
 
         return new Controls(
@@ -31,6 +32,7 @@ final class GuiMoveAvailability {
                 inProgress && canSpendOneAction && canBank(selectedCard),
                 inProgress && canSpendOneAction && isPropertyLike(selectedCard),
                 inProgress && canPlayAction(game, selectedCard),
+                inProgress && discardPhase && selectedCard != null,
                 inProgress && !drawPhase);
     }
 

@@ -93,4 +93,8 @@ public class GameController {
     public void endTurn() {
         gameFacade.endTurn();
     }
+
+    public void discardCard(Card card) {
+        gameFacade.discardCard(card);
+    }
 }

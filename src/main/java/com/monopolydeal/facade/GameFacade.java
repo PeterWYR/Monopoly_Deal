@@ -324,6 +324,16 @@ public class GameFacade {
         eventPublisher.publish(new GameEvent("TURN_ENDED", "Next player: " + game.getCurrentPlayer().getName()));
     }
 
+
+    public void discardCard(Card card) {
+        Objects.requireNonNull(card, "card");
+        Player currentPlayer = requireCurrentPlayerHas(card);
+        turnManager.discardCard(game, card);
+        eventPublisher.publish(new GameEvent(
+                "CARD_DISCARDED",
+                currentPlayer.getName() + " discarded " + card.getName()));
+    }
+
     private void requireActionPhase() {
         if (game == null) {
             throw new IllegalStateException("Game has not started");

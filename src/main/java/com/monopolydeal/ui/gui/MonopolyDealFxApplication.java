@@ -52,6 +52,7 @@ public class MonopolyDealFxApplication extends Application {
     private Button bankButton;
     private Button propertyButton;
     private Button actionButton;
+    private Button discardButton;
     private Button endTurnButton;
     private Card selectedCard;
 
@@ -228,8 +229,9 @@ public class MonopolyDealFxApplication extends Application {
         bankButton = actionButton("Bank", this::bankSelectedCard);
         propertyButton = actionButton("Property", this::playSelectedProperty);
         actionButton = actionButton("Action", this::playSelectedSimpleAction);
+        discardButton = actionButton("Discard", this::discardSelectedCard);
         endTurnButton = actionButton("End Turn", this::endTurn);
-        actions.getChildren().addAll(drawButton, bankButton, propertyButton, actionButton, endTurnButton);
+        actions.getChildren().addAll(drawButton, bankButton, propertyButton, actionButton, discardButton, endTurnButton);
 
         handPane = new FlowPane(10, 10);
         handPane.setMinHeight(150);
@@ -288,8 +290,17 @@ public class MonopolyDealFxApplication extends Application {
             case SLY_DEAL -> playSlyDeal(actionCard);
             case FORCED_DEAL -> playForcedDeal(actionCard);
             case DEAL_BREAKER -> playDealBreaker(actionCard);
-            case JUST_SAY_NO -> GuiDialogs.showInfo("Just Say No is used as a reaction when another player targets you.");
+            case JUST_SAY_NO ->
+                    GuiDialogs.showInfo("Just Say No is used as a reaction when another player targets you.");
         }
+        selectedCard = null;
+        refresh();
+    }
+
+    private void discardSelectedCard() {
+        Card card = requireSelectedCard();
+        gameController.discardCard(card);
+        log(game().getCurrentPlayer().getName() + " discarded " + card.getName() + ".");
         selectedCard = null;
         refresh();
     }
@@ -513,6 +524,7 @@ public class MonopolyDealFxApplication extends Application {
         setButtonEnabled(bankButton, controls.bank());
         setButtonEnabled(propertyButton, controls.property());
         setButtonEnabled(actionButton, controls.action());
+        setButtonEnabled(discardButton, controls.discard());
         setButtonEnabled(endTurnButton, controls.endTurn());
     }
 
