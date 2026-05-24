@@ -7,6 +7,7 @@ import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 
 public class TurnManager {
+
     private static final int MAX_HAND_SIZE = 7;
     private static final int MAX_ACTIONS_PER_TURN = 3;
     private static final int INITIAL_DEAL_SIZE = 5;
@@ -25,10 +26,15 @@ public class TurnManager {
     public void drawForTurn(Game game) {
         requireInProgress(game);
         if (game.getTurnState() != TurnState.DRAW) {
-            throw new IllegalStateException("Cards can only be drawn during the draw phase");
+            throw new IllegalStateException(
+                    "Cards can only be drawn during the draw phase"
+            );
         }
         Player currentPlayer = game.getCurrentPlayer();
-        int drawCount = currentPlayer.getHandSize() == 0 ? EMPTY_HAND_DRAW_COUNT : NORMAL_DRAW_COUNT;
+        int drawCount =
+                currentPlayer.getHandSize() == 0
+                        ? EMPTY_HAND_DRAW_COUNT
+                        : NORMAL_DRAW_COUNT;
         drawCards(game, currentPlayer, drawCount);
         game.setTurnState(TurnState.ACTION);
     }
@@ -53,17 +59,25 @@ public class TurnManager {
             throw new IllegalArgumentException("Action count must be positive");
         }
         if (game.getTurnState() != TurnState.ACTION) {
-            throw new IllegalStateException("Actions can only be recorded during the action phase");
+            throw new IllegalStateException(
+                    "Actions can only be recorded during the action phase"
+            );
         }
-        if (game.getActionsPlayedThisTurn() + actionCount > MAX_ACTIONS_PER_TURN) {
-            throw new IllegalStateException("Not enough actions remaining this turn");
+        if (
+                game.getActionsPlayedThisTurn() + actionCount > MAX_ACTIONS_PER_TURN
+        ) {
+            throw new IllegalStateException(
+                    "Not enough actions remaining this turn"
+            );
         }
     }
 
     public void discardCard(Game game, Card card) {
         requireInProgress(game);
         if (game.getTurnState() != TurnState.DISCARD) {
-            throw new IllegalStateException("Cards can only be discarded during the discard phase");
+            throw new IllegalStateException(
+                    "Cards can only be discarded during the discard phase"
+            );
         }
         Player current = game.getCurrentPlayer();
         current.removeFromHand(card);
@@ -78,7 +92,10 @@ public class TurnManager {
         if (game.getCurrentPlayer().getHandSize() > MAX_HAND_SIZE) {
             game.setTurnState(TurnState.DISCARD);
             throw new IllegalStateException(
-                    "Must discard down to " + MAX_HAND_SIZE + " cards before ending turn");
+                    "Must discard down to " +
+                            MAX_HAND_SIZE +
+                            " cards before ending turn"
+            );
         }
         game.moveToNextPlayer();
     }
