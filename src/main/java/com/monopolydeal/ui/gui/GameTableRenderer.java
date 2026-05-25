@@ -25,7 +25,6 @@ final class GameTableRenderer {
     }
 
     static void renderCurrentPlayer(VBox currentPlayerPanel, Player player) {
-        currentPlayerPanel.setStyle(GuiStyles.CURRENT_PLAYER_PANEL);
         currentPlayerPanel.getChildren().setAll(
                 sectionTitle("Current Player"),
                 playerHeader(player),
@@ -45,11 +44,7 @@ final class GameTableRenderer {
                 continue;
             }
             VBox panel = new VBox(12);
-            panel.setPadding(new Insets(16));
-            panel.setStyle("-fx-background-color: rgba(255,255,255,0.82);"
-                    + "-fx-background-radius: 8; -fx-border-radius: 8;"
-                    + "-fx-border-color: rgba(20,54,48,0.12);"
-                    + "-fx-effect: dropshadow(gaussian, rgba(20,54,48,0.10), 10, 0.18, 0, 2);");
+            panel.getStyleClass().add("opponent-card");
             panel.getChildren().addAll(
                     playerHeader(player),
                     metric("Hand", String.valueOf(player.getHandSize())),
@@ -63,11 +58,8 @@ final class GameTableRenderer {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
-            view.setStyle(view.getStyle() + "-fx-cursor: hand;");
             if (card == selectedCard) {
-                view.setStyle(view.getStyle()
-                        + "-fx-border-color: #f4d35e;"
-                        + "-fx-effect: dropshadow(gaussian, rgba(244,211,94,0.72), 18, 0.35, 0, 0);");
+                view.getStyleClass().add("card-selected");
             }
             view.setOnMouseClicked(event -> onSelect.accept(card));
             handPane.getChildren().add(view);
@@ -76,7 +68,7 @@ final class GameTableRenderer {
 
     static Label sectionTitle(String text) {
         Label label = new Label(text);
-        label.setStyle("-fx-font-size: 13; -fx-font-weight: 900; -fx-text-fill: #24443d;");
+        label.getStyleClass().add("section-title");
         return label;
     }
 
@@ -96,15 +88,10 @@ final class GameTableRenderer {
             Label colorChip = new Label(color.name().replace('_', ' ')
                     + "  " + cards.size() + "/" + color.getSetSize());
             colorChip.setMinWidth(124);
-            colorChip.setStyle("-fx-padding: 7 9; -fx-background-radius: 7;"
-                    + "-fx-text-fill: white; -fx-font-size: 10; -fx-font-weight: 900;"
-                    + "-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
+            colorChip.getStyleClass().add("property-chip");
+            colorChip.setStyle("-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
             Label setState = new Label(complete ? "COMPLETE SET" : "Open Set");
-            setState.setStyle("-fx-padding: 6 8; -fx-background-radius: 7;"
-                    + "-fx-font-size: 10; -fx-font-weight: 900;"
-                    + (complete
-                    ? "-fx-background-color: rgba(35,122,80,0.15); -fx-text-fill: #237a50;"
-                    : "-fx-background-color: rgba(20,54,48,0.08); -fx-text-fill: #56716a;"));
+            setState.getStyleClass().addAll("set-state", complete ? "set-complete" : "set-open");
             FlowPane cardsPane = cardFlow(cards);
             propertyLine.getChildren().addAll(colorChip, setState, cardsPane);
             row.getChildren().add(propertyLine);
@@ -114,9 +101,8 @@ final class GameTableRenderer {
                 improvementLine.setAlignment(Pos.CENTER_LEFT);
                 Label improvementLabel = new Label("Buildings");
                 improvementLabel.setMinWidth(104);
-                improvementLabel.setStyle("-fx-padding: 6 9; -fx-background-radius: 7;"
-                        + "-fx-text-fill: #24443d; -fx-font-size: 10; -fx-font-weight: 900;"
-                        + "-fx-background-color: rgba(20,54,48,0.10);");
+                improvementLabel.getStyleClass().add("property-chip"); // Reusing for similar look
+                improvementLabel.setStyle("-fx-text-fill: #24443d; -fx-background-color: rgba(20,54,48,0.10);");
                 improvementLine.getChildren().addAll(improvementLabel, cardFlow(new ArrayList<>(colorImprovements)));
                 row.getChildren().add(improvementLine);
             }
@@ -148,31 +134,34 @@ final class GameTableRenderer {
     }
 
     private static StackPane cardView(Card card, boolean mini) {
-        VBox body = new VBox(6);
+        VBox body = new VBox(mini ? 4 : 6);
         body.setAlignment(Pos.TOP_LEFT);
         body.setPadding(new Insets(0, 10, 10, 10));
 
         Label accent = new Label();
-        accent.setMinHeight(8);
+        accent.getStyleClass().add("card-accent");
         accent.setMaxWidth(Double.MAX_VALUE);
-        accent.setStyle("-fx-background-radius: 8 8 0 0;"
-                + "-fx-background-color: " + GuiStyles.cardAccent(card) + ";");
+        accent.setStyle("-fx-background-color: " + GuiStyles.cardAccent(card) + ";");
 
         Label type = new Label(card.getType().name().replace('_', ' '));
-        type.setStyle("-fx-font-size: 10; -fx-font-weight: 900; -fx-text-fill: rgba(20,38,35,0.62);");
-        Label name = new Label(card.getName());
-        name.setStyle("-fx-font-size: " + (mini ? 11 : 14)
-                + "; -fx-font-weight: 900; -fx-text-fill: #142c27;");
-        name.setWrapText(true);
-        Label value = new Label(card.getMonetaryValue() + "M");
-        value.setStyle("-fx-font-size: " + (mini ? 14 : 18)
-                + "; -fx-font-weight: 900; -fx-text-fill: #d71f32;");
+        type.getStyleClass().add("card-type");
 
-        body.getChildren().addAll(accent, type, name, value);
+        Label name = new Label(card.getName());
+        name.getStyleClass().add("card-name");
+        name.setWrapText(true);
+        name.setMaxHeight(mini ? 40 : 60);
+
+        HBox valueContainer = new HBox();
+        valueContainer.getStyleClass().add("card-value-container");
+        Label value = new Label(card.getMonetaryValue() + "M");
+        value.getStyleClass().add("card-value");
+        valueContainer.getChildren().add(value);
+
+        body.getChildren().addAll(accent, type, name, valueContainer);
         StackPane wrapper = new StackPane(body);
-        wrapper.setStyle(GuiStyles.CARD_BASE
-                + (mini ? GuiStyles.MINI_CARD_SIZE : "")
-                + GuiStyles.cardBackground(card));
+        wrapper.getStyleClass().add("card-base");
+        if (mini) wrapper.getStyleClass().add("card-mini");
+        wrapper.getStyleClass().add(GuiStyles.cardClass(card));
         return wrapper;
     }
 
@@ -183,10 +172,9 @@ final class GameTableRenderer {
         avatar.setMinWidth(36);
         avatar.setMinHeight(36);
         avatar.setAlignment(Pos.CENTER);
-        avatar.setStyle("-fx-background-radius: 999; -fx-background-color: #d71f32;"
-                + "-fx-text-fill: white; -fx-font-weight: 900;");
+        avatar.getStyleClass().add("avatar");
         Label name = new Label(player.getName());
-        name.setStyle("-fx-font-size: 19; -fx-font-weight: 900; -fx-text-fill: #14352f;");
+        name.getStyleClass().add("player-name");
         header.getChildren().addAll(avatar, name);
         return header;
     }
@@ -194,12 +182,11 @@ final class GameTableRenderer {
     private static HBox metric(String label, String value) {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
-        box.setPadding(new Insets(8, 10, 8, 10));
-        box.setStyle("-fx-background-color: rgba(20,54,48,0.08); -fx-background-radius: 7;");
+        box.getStyleClass().add("metric-box");
         Label key = new Label(label);
-        key.setStyle("-fx-text-fill: #56716a; -fx-font-size: 12; -fx-font-weight: 800;");
+        key.getStyleClass().add("metric-key");
         Label val = new Label(value);
-        val.setStyle("-fx-text-fill: #14352f; -fx-font-size: 14; -fx-font-weight: 900;");
+        val.getStyleClass().add("metric-val");
         box.getChildren().addAll(key, val);
         return box;
     }

@@ -70,9 +70,9 @@ public class MonopolyDealFxApplication extends Application {
         }
         gameController = configuredController;
         root = new BorderPane();
-        root.setStyle(GuiStyles.ROOT);
 
         Scene scene = new Scene(root, 1280, 820);
+        scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("com/monopolydeal/ui/gui/style.css")).toExternalForm());
 
         stage.setTitle("Monopoly Deal");
         stage.setMinWidth(1100);
@@ -86,17 +86,15 @@ public class MonopolyDealFxApplication extends Application {
         VBox hero = new VBox(24);
         hero.setAlignment(Pos.CENTER_LEFT);
         hero.setPadding(new Insets(72));
-        hero.setStyle(GuiStyles.START);
+        hero.getStyleClass().add("start-screen");
 
         Label badge = new Label("JavaFX Monopoly Deal");
-        badge.setStyle("-fx-padding: 8 12; -fx-background-radius: 999;"
-                + "-fx-background-color: rgba(255,255,255,0.16);"
-                + "-fx-text-fill: #f7e7b2; -fx-font-size: 12; -fx-font-weight: 900;");
+        badge.getStyleClass().add("start-badge");
         Label title = new Label("Monopoly Deal");
-        title.setStyle("-fx-font-size: 64; -fx-font-weight: 900; -fx-text-fill: white;");
+        title.getStyleClass().add("start-title");
         Label subtitle = new Label("A polished desktop table for the full core game: properties, rent, deals, payments, reactions, and turn flow.");
         subtitle.setMaxWidth(620);
-        subtitle.setStyle("-fx-font-size: 18; -fx-text-fill: rgba(255,255,255,0.82);");
+        subtitle.getStyleClass().add("start-subtitle");
 
         TextField playerOne = playerField("Alice");
         TextField playerTwo = playerField("Bob");
@@ -112,7 +110,8 @@ public class MonopolyDealFxApplication extends Application {
         highlights.setAlignment(Pos.CENTER_LEFT);
 
         Button start = new Button("Start Game");
-        start.setStyle(GuiStyles.primaryButton() + "-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
+        start.getStyleClass().addAll("primary-button");
+        start.setStyle("-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
         start.setOnAction(event -> {
             List<String> names = new ArrayList<>();
             addName(names, playerOne);
@@ -143,15 +142,12 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox startFeature(String value, String label) {
         Label valueLabel = new Label(value);
-        valueLabel.setStyle("-fx-font-size: 18; -fx-font-weight: 900; -fx-text-fill: white;");
+        valueLabel.getStyleClass().add("feature-value");
         Label labelText = new Label(label);
-        labelText.setStyle("-fx-font-size: 11; -fx-font-weight: 800; -fx-text-fill: rgba(255,255,255,0.68);");
+        labelText.getStyleClass().add("feature-label");
         VBox box = new VBox(3, valueLabel, labelText);
-        box.setPadding(new Insets(12, 14, 12, 14));
+        box.getStyleClass().add("feature-box");
         box.setMinWidth(128);
-        box.setStyle("-fx-background-color: rgba(255,255,255,0.12);"
-                + "-fx-background-radius: 8; -fx-border-radius: 8;"
-                + "-fx-border-color: rgba(255,255,255,0.18);");
         return box;
     }
 
@@ -160,10 +156,7 @@ public class MonopolyDealFxApplication extends Application {
         field.setPromptText("Player name");
         field.setPrefWidth(190);
         field.setMinHeight(44);
-        field.setStyle("-fx-background-radius: 7; -fx-border-radius: 7;"
-                + "-fx-border-color: rgba(255,255,255,0.32);"
-                + "-fx-background-color: rgba(255,255,255,0.14);"
-                + "-fx-text-fill: white; -fx-prompt-text-fill: rgba(255,255,255,0.58);");
+        field.getStyleClass().add("player-field");
         return field;
     }
 
@@ -186,12 +179,10 @@ public class MonopolyDealFxApplication extends Application {
     private HBox buildHeader() {
         HBox header = new HBox(18);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(18, 24, 14, 24));
-        header.setStyle("-fx-background-color: rgba(10,31,28,0.92);"
-                + "-fx-border-color: rgba(255,255,255,0.10); -fx-border-width: 0 0 1 0;");
+        header.getStyleClass().add("header");
 
         Label title = new Label("Monopoly Deal");
-        title.setStyle("-fx-font-size: 28; -fx-font-weight: 900; -fx-text-fill: white;");
+        title.getStyleClass().add("header-title");
         statusLabel = new Label();
         GuiStyles.applyStatusPill(statusLabel);
         turnLabel = new Label();
@@ -203,7 +194,7 @@ public class MonopolyDealFxApplication extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button newGame = new Button("New Game");
-        newGame.setStyle(GuiStyles.secondaryButton());
+        newGame.getStyleClass().add("secondary-button");
         newGame.setOnAction(event -> showStartScreen());
 
         header.getChildren().addAll(title, statusLabel, turnLabel, actionsLabel, spacer, newGame);
@@ -212,16 +203,14 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildCurrentPlayerPanel() {
         currentPlayerPanel = new VBox(14);
-        currentPlayerPanel.setPadding(new Insets(18));
-        currentPlayerPanel.setStyle(GuiStyles.CURRENT_PLAYER_PANEL);
+        currentPlayerPanel.getStyleClass().add("current-player-panel");
         currentPlayerPanel.setPrefWidth(300);
         return currentPlayerPanel;
     }
 
     private ScrollPane buildCenterTable() {
         opponentsPanel = new VBox(18);
-        opponentsPanel.setPadding(new Insets(18));
-        opponentsPanel.setStyle("-fx-background-color: rgba(236,227,201,0.82);");
+        opponentsPanel.getStyleClass().add("opponents-panel");
 
         ScrollPane scrollPane = new ScrollPane(opponentsPanel);
         scrollPane.setFitToWidth(true);
@@ -231,9 +220,8 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildEventPanel() {
         VBox wrapper = new VBox(14);
-        wrapper.setPadding(new Insets(18));
+        wrapper.getStyleClass().add("event-panel");
         wrapper.setPrefWidth(320);
-        wrapper.setStyle(GuiStyles.PANEL);
 
         Label title = GameTableRenderer.sectionTitle("Events");
         eventLog = new VBox(8);
@@ -249,18 +237,14 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildHandPanel() {
         VBox wrapper = new VBox(12);
-        wrapper.setPadding(new Insets(12, 24, 24, 24));
-        wrapper.setStyle("-fx-background-color: rgba(11,32,29,0.95);"
-                + "-fx-border-color: rgba(255,255,255,0.12); -fx-border-width: 1 0 0 0;");
+        wrapper.getStyleClass().add("hand-panel");
 
         HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         handHintLabel = new Label();
         handHintLabel.setWrapText(true);
-        handHintLabel.setStyle("-fx-padding: 8 10; -fx-background-radius: 7;"
-                + "-fx-background-color: rgba(255,255,255,0.08);"
-                + "-fx-text-fill: #f3ead0; -fx-font-size: 12; -fx-font-weight: 800;");
+        handHintLabel.getStyleClass().add("hand-hint");
 
         drawButton = actionButton("Draw", this::drawForCurrentPlayer);
         bankButton = actionButton("Bank", this::bankSelectedCard);
@@ -270,8 +254,9 @@ public class MonopolyDealFxApplication extends Application {
         endTurnButton = actionButton("End Turn", this::endTurn);
         actions.getChildren().addAll(drawButton, bankButton, propertyButton, actionButton, discardButton, endTurnButton);
 
-        handPane = new FlowPane(10, 10);
-        handPane.setMinHeight(150);
+        handPane = new FlowPane(15, 15);
+        handPane.setPadding(new Insets(10, 0, 0, 0));
+        handPane.setMinHeight(180);
 
         wrapper.getChildren().addAll(handHintLabel, actions, handPane);
         return wrapper;
@@ -279,7 +264,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private Button actionButton(String text, Runnable action) {
         Button button = new Button(text);
-        button.setStyle(GuiStyles.actionButton());
+        button.getStyleClass().add("action-button");
         button.setOnAction(event -> runSafely(action));
         return button;
     }
@@ -542,73 +527,73 @@ public class MonopolyDealFxApplication extends Application {
         GameTableRenderer.renderOpponents(opponentsPanel, game);
         renderHand(game);
         updateControlAvailability(game);
-            if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
-                winnerAnnounced = true;
-                log(game.getWinner().getName() + " won the game.");
-                GuiDialogs.showWinner(game.getWinner().getName());
-            }
+        if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
+            winnerAnnounced = true;
+            log(game.getWinner().getName() + " won the game.");
+            GuiDialogs.showWinner(game.getWinner().getName());
         }
+    }
 
-        private void renderHand(Game game) {
-            GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
-                selectedCard = card;
-                renderHand(game());
-                updateControlAvailability(game());
-            });
-        }
+    private void renderHand(Game game) {
+        GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
+            selectedCard = card;
+            renderHand(game());
+            updateControlAvailability(game());
+        });
+    }
 
-        private String handHint(Game game) {
-            if (game.getGameState() == GameState.FINISHED) {
-                return "Game over. Start a new game to play again.";
-            }
-            if (game.getTurnState() == TurnState.DRAW) {
-                return game.getCurrentPlayer().getName() + " must draw before playing cards.";
-            }
-            if (game.getTurnState() == TurnState.DISCARD) {
-                return "Discard down to 7 cards, then end the turn.";
-            }
-            return "Select a hand card, then choose Bank, Property, Action, or End Turn.";
+    private String handHint(Game game) {
+        if (game.getGameState() == GameState.FINISHED) {
+            return "Game over. Start a new game to play again.";
         }
+        if (game.getTurnState() == TurnState.DRAW) {
+            return game.getCurrentPlayer().getName() + " must draw before playing cards.";
+        }
+        if (game.getTurnState() == TurnState.DISCARD) {
+            return "Discard down to 7 cards, then end the turn.";
+        }
+        return "Select a hand card, then choose Bank, Property, Action, or End Turn.";
+    }
 
-        private void updateControlAvailability(Game game) {
-            GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
-            setButtonEnabled(drawButton, controls.draw());
-            setButtonEnabled(bankButton, controls.bank());
-            setButtonEnabled(propertyButton, controls.property());
-            setButtonEnabled(actionButton, controls.action());
-            setButtonEnabled(discardButton, controls.discard());
-            setButtonEnabled(endTurnButton, controls.endTurn());
-        }
+    private void updateControlAvailability(Game game) {
+        GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
+        setButtonEnabled(drawButton, controls.draw());
+        setButtonEnabled(bankButton, controls.bank());
+        setButtonEnabled(propertyButton, controls.property());
+        setButtonEnabled(actionButton, controls.action());
+        setButtonEnabled(discardButton, controls.discard());
+        setButtonEnabled(endTurnButton, controls.endTurn());
+    }
 
-        private void setButtonEnabled(Button button, boolean enabled) {
-            if (button != null) {
-                button.setDisable(!enabled);
-            }
+    private void setButtonEnabled(Button button, boolean enabled) {
+        if (button != null) {
+            button.setDisable(!enabled);
         }
+    }
 
-        private void runSafely(Runnable action) {
-            try {
-                action.run();
-            } catch (RuntimeException exception) {
-                GuiDialogs.showError(exception.getMessage());
-                refresh();
-            }
+    private void runSafely(Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException exception) {
+            GuiDialogs.showError(exception.getMessage());
+            refresh();
         }
+    }
 
-        private void log(String message) {
-            if (eventLog == null) {
-                return;
-            }
-            Label item = new Label(message);
-            item.setWrapText(true);
-            item.setStyle("-fx-padding: 9 10; -fx-background-color: rgba(20,54,48,0.08);"
-                    + "-fx-background-radius: 7; -fx-text-fill: #24443d; -fx-font-size: 12;");
-            eventLog.getChildren().addFirst(item);
-            while (eventLog.getChildren().size() > 18) {
-                eventLog.getChildren().removeLast();
-            }
+    private void log(String message) {
+        if (eventLog == null) {
+            return;
         }
+        Label item = new Label(message);
+        item.setWrapText(true);
+        item.getStyleClass().add("event-item");
+        eventLog.getChildren().addFirst(item);
+        while (eventLog.getChildren().size() > 18) {
+            eventLog.getChildren().removeLast();
+        }
+    }
 
-        private Game game() {
-            return gameController.getGame();
-        }
+    private Game game() {
+        return gameController.getGame();
+    }
+}
