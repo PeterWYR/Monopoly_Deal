@@ -40,6 +40,7 @@ final class GuiDialogs {
                     .toList());
         }
         ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
+        applyDialogStyle(dialog);
         dialog.setTitle("Choose Property Color");
         dialog.setHeaderText("Place " + card.getName());
         dialog.setContentText("Color");
@@ -58,6 +59,7 @@ final class GuiDialogs {
             throw new IllegalArgumentException("No owned color can be charged by this rent card.");
         }
         ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
+        applyDialogStyle(dialog);
         dialog.setTitle("Choose Rent Color");
         dialog.setHeaderText("Charge rent with " + rentCard.getName());
         dialog.setContentText("Color");
@@ -70,6 +72,7 @@ final class GuiDialogs {
         }
         List<String> names = players.stream().map(Player::getName).toList();
         ChoiceDialog<String> dialog = new ChoiceDialog<>(names.getFirst(), names);
+        applyDialogStyle(dialog);
         dialog.setTitle(title);
         dialog.setHeaderText("Choose target player");
         dialog.setContentText("Player");
@@ -91,6 +94,7 @@ final class GuiDialogs {
                     : player.getName() + " has no property set.");
         }
         ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
+        applyDialogStyle(dialog);
         dialog.setTitle(title);
         dialog.setHeaderText(player.getName() + " property colors");
         dialog.setContentText("Color");
@@ -106,6 +110,7 @@ final class GuiDialogs {
             cardsByLabel.put((index + 1) + ". " + cardLabel(cards.get(index)), cards.get(index));
         }
         ChoiceDialog<String> dialog = new ChoiceDialog<>(cardsByLabel.keySet().iterator().next(), cardsByLabel.keySet());
+        applyDialogStyle(dialog);
         dialog.setTitle(title);
         dialog.setHeaderText(title);
         dialog.setContentText("Card");
@@ -121,6 +126,7 @@ final class GuiDialogs {
         int requiredAmount = Math.min(amountDue, available.stream().mapToInt(Card::getMonetaryValue).sum());
 
         Dialog<List<Card>> dialog = new Dialog<>();
+        applyDialogStyle(dialog);
         dialog.setTitle("Choose Payment");
         dialog.setHeaderText(title);
         ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
@@ -204,6 +210,7 @@ final class GuiDialogs {
         ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
         ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
+        applyDialogStyle(prompt);
         prompt.setTitle("Reaction");
         prompt.setHeaderText(responder.getName() + " can cancel " + actionName);
         prompt.setContentText("Use Just Say No?");
@@ -220,6 +227,7 @@ final class GuiDialogs {
 
     static void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        applyDialogStyle(alert);
         alert.setTitle("Move blocked");
         alert.setHeaderText("That move is not available");
         alert.setContentText(message == null ? "Unknown error" : message);
@@ -228,6 +236,7 @@ final class GuiDialogs {
 
     static void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        applyDialogStyle(alert);
         alert.setTitle("Action");
         alert.setHeaderText("More choices needed");
         alert.setContentText(message);
@@ -236,6 +245,7 @@ final class GuiDialogs {
 
     static void showWinner(String winnerName) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        applyDialogStyle(alert);
         alert.setTitle("Game Finished");
         alert.setHeaderText(winnerName + " wins!");
         alert.setContentText("They completed three full property sets.");
@@ -261,5 +271,10 @@ final class GuiDialogs {
     private static boolean isPropertyLike(Card card) {
         return card != null
                 && (card.getType() == CardType.PROPERTY || card.getType() == CardType.WILD_PROPERTY);
+    }
+
+    private static void applyDialogStyle(Dialog<?> dialog) {
+        dialog.getDialogPane().getStylesheets().add(GuiDialogs.class.getResource("com/monopolydeal/ui/gui/style.css").toExternalForm());
+        dialog.getDialogPane().getStyleClass().add("dialog-pane");
     }
 }
