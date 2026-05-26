@@ -563,13 +563,46 @@ public class MonopolyDealFxApplication extends Application {
         setButtonEnabled(actionButton, controls.action());
         setButtonEnabled(discardButton, controls.discard());
         setButtonEnabled(endTurnButton, controls.endTurn());
+        updateSuggestedAction(controls);
     }
+
 
     private void setButtonEnabled(Button button, boolean enabled) {
         if (button != null) {
             button.setDisable(!enabled);
         }
     }
+    private void updateSuggestedAction(GuiMoveAvailability.Controls controls) {
+        clearSuggestedAction(drawButton, bankButton, propertyButton, actionButton, discardButton, endTurnButton);
+        if (controls.draw()) {
+            markSuggestedAction(drawButton);
+        } else if (controls.discard()) {
+            markSuggestedAction(discardButton);
+        } else if (controls.action()) {
+            markSuggestedAction(actionButton);
+        } else if (controls.property()) {
+            markSuggestedAction(propertyButton);
+        } else if (controls.bank()) {
+            markSuggestedAction(bankButton);
+        } else if (controls.endTurn()) {
+            markSuggestedAction(endTurnButton);
+        }
+    }
+
+    private void clearSuggestedAction(Button... buttons) {
+        for (Button button : buttons) {
+            if (button != null) {
+                button.getStyleClass().remove("suggested-action");
+            }
+        }
+    }
+
+    private void markSuggestedAction(Button button) {
+        if (button != null && !button.getStyleClass().contains("suggested-action")) {
+            button.getStyleClass().add("suggested-action");
+        }
+    }
+
 
     private void runSafely(Runnable action) {
         try {
