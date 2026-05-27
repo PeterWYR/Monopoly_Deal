@@ -274,7 +274,6 @@ final class GuiDialogs {
     }
 
     private static void applyDialogStyle(Dialog<?> dialog) {
-        dialog.getDialogPane().getStylesheets().add(GuiDialogs.class.getResource("com/monopolydeal/ui/gui/style.css").toExternalForm());
-        dialog.getDialogPane().getStyleClass().add("dialog-pane");
+        GuiStyles.applyDialogPane(dialog.getDialogPane());
     }
 }
