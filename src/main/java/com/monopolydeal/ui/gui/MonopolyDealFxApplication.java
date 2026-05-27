@@ -2,14 +2,9 @@ package com.monopolydeal.ui.gui;
 
 import com.monopolydeal.controller.GameController;
 import com.monopolydeal.domain.Game;
-
 import com.monopolydeal.domain.card.Card;
-
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
-
-
-
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -17,7 +12,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -26,21 +20,12 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-
-
-
-
 import java.util.Objects;
 
-
 public class MonopolyDealFxApplication extends Application {
-
-
-
     private static GameController configuredController;
 
     private GameController gameController;
-
     private GuiActionHandler actionHandler;
     private BorderPane root;
     private VBox eventLog;
@@ -78,8 +63,8 @@ public class MonopolyDealFxApplication extends Application {
                 this::log);
         root = new BorderPane();
 
+        GuiStyles.applyRoot(root);
         Scene scene = new Scene(root, 1280, 820);
-        scene.getStylesheets().add(Objects.requireNonNull(getClass().getResource("style.css")).toExternalForm());
 
         stage.setTitle("Monopoly Deal");
         stage.setMinWidth(1100);
@@ -115,10 +100,10 @@ public class MonopolyDealFxApplication extends Application {
     private HBox buildHeader() {
         HBox header = new HBox(18);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.getStyleClass().add("header");
+        GuiStyles.applyHeader(header);
 
         Label title = new Label("Monopoly Deal");
-        title.getStyleClass().add("header-title");
+        GuiStyles.applyHeaderTitle(title);
         statusLabel = new Label();
         GuiStyles.applyStatusPill(statusLabel);
         turnLabel = new Label();
@@ -130,7 +115,7 @@ public class MonopolyDealFxApplication extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button newGame = new Button("New Game");
-        newGame.getStyleClass().add("secondary-button");
+        GuiStyles.applySecondaryButton(newGame);
         newGame.setOnAction(event -> showStartScreen());
 
         header.getChildren().addAll(title, statusLabel, turnLabel, actionsLabel, spacer, newGame);
@@ -139,14 +124,14 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildCurrentPlayerPanel() {
         currentPlayerPanel = new VBox(14);
-        currentPlayerPanel.getStyleClass().add("current-player-panel");
+        GuiStyles.applyCurrentPlayerPanel(currentPlayerPanel);
         currentPlayerPanel.setPrefWidth(300);
         return currentPlayerPanel;
     }
 
     private ScrollPane buildCenterTable() {
         opponentsPanel = new VBox(18);
-        opponentsPanel.getStyleClass().add("opponents-panel");
+        GuiStyles.applyOpponentsPanel(opponentsPanel);
 
         ScrollPane scrollPane = new ScrollPane(opponentsPanel);
         scrollPane.setFitToWidth(true);
@@ -156,7 +141,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildEventPanel() {
         VBox wrapper = new VBox(14);
-        wrapper.getStyleClass().add("event-panel");
+        GuiStyles.applyEventPanel(wrapper);
         wrapper.setPrefWidth(320);
 
         Label title = GameTableRenderer.sectionTitle("Events");
@@ -173,14 +158,14 @@ public class MonopolyDealFxApplication extends Application {
 
     private VBox buildHandPanel() {
         VBox wrapper = new VBox(12);
-        wrapper.getStyleClass().add("hand-panel");
+        GuiStyles.applyHandPanel(wrapper);
 
         HBox actions = new HBox(10);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         handHintLabel = new Label();
         handHintLabel.setWrapText(true);
-        handHintLabel.getStyleClass().add("hand-hint");
+        GuiStyles.applyHandHint(handHintLabel);
 
         drawButton = actionButton("Draw", actionHandler::drawForCurrentPlayer);
         bankButton = actionButton("Bank", actionHandler::bankSelectedCard);
@@ -200,12 +185,10 @@ public class MonopolyDealFxApplication extends Application {
 
     private Button actionButton(String text, Runnable action) {
         Button button = new Button(text);
-        button.getStyleClass().add("action-button");
+        GuiStyles.applyActionButton(button);
         button.setOnAction(event -> runSafely(action));
         return button;
     }
-
-
 
     private void refresh() {
         Game game = game();
@@ -285,14 +268,14 @@ public class MonopolyDealFxApplication extends Application {
     private void clearSuggestedAction(Button... buttons) {
         for (Button button : buttons) {
             if (button != null) {
-                button.getStyleClass().remove("suggested-action");
+                GuiStyles.setSuggestedAction(button, false);
             }
         }
     }
 
     private void markSuggestedAction(Button button) {
-        if (button != null && !button.getStyleClass().contains("suggested-action")) {
-            button.getStyleClass().add("suggested-action");
+        if (button != null) {
+            GuiStyles.setSuggestedAction(button, true);
         }
     }
 
@@ -311,7 +294,7 @@ public class MonopolyDealFxApplication extends Application {
         }
         Label item = new Label(message);
         item.setWrapText(true);
-        item.getStyleClass().add("event-item");
+        GuiStyles.applyEventItem(item);
         eventLog.getChildren().addFirst(item);
         while (eventLog.getChildren().size() > 18) {
             eventLog.getChildren().removeLast();

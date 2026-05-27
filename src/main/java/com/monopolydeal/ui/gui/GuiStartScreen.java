@@ -20,15 +20,15 @@ final class GuiStartScreen {
         VBox hero = new VBox(24);
         hero.setAlignment(Pos.CENTER_LEFT);
         hero.setPadding(new Insets(72));
-        hero.getStyleClass().add("start-screen");
+        GuiStyles.applyStartScreen(hero);
 
         Label badge = new Label("JavaFX Monopoly Deal");
-        badge.getStyleClass().add("start-badge");
+        GuiStyles.applyStartBadge(badge);
         Label title = new Label("Monopoly Deal");
-        title.getStyleClass().add("start-title");
+        GuiStyles.applyStartTitle(title);
         Label subtitle = new Label("A polished desktop table for the full core game: properties, rent, deals, payments, reactions, and turn flow.");
         subtitle.setMaxWidth(620);
-        subtitle.getStyleClass().add("start-subtitle");
+        GuiStyles.applyStartSubtitle(subtitle);
 
         TextField playerOne = playerField("Alice");
         TextField playerTwo = playerField("Bob");
@@ -44,8 +44,9 @@ final class GuiStartScreen {
         highlights.setAlignment(Pos.CENTER_LEFT);
 
         Button start = new Button("Start Game");
-        start.getStyleClass().addAll("primary-button");
-        start.setStyle("-fx-min-height: 48; -fx-padding: 0 24; -fx-font-size: 15;");
+        GuiStyles.applyPrimaryButton(start);
+        start.setMinHeight(48);
+        start.setPadding(new Insets(0, 24, 0, 24));
         start.setOnAction(event -> startGame(onStartGame, playerOne, playerTwo, playerThree));
 
         Label setupLabel = new Label("Players");
@@ -71,11 +72,11 @@ final class GuiStartScreen {
 
     private static VBox startFeature(String value, String label) {
         Label valueLabel = new Label(value);
-        valueLabel.getStyleClass().add("feature-value");
+        GuiStyles.applyFeatureValue(valueLabel);
         Label labelText = new Label(label);
-        labelText.getStyleClass().add("feature-label");
+        GuiStyles.applyFeatureLabel(labelText);
         VBox box = new VBox(3, valueLabel, labelText);
-        box.getStyleClass().add("feature-box");
+        GuiStyles.applyFeatureBox(box);
         box.setMinWidth(128);
         return box;
     }
@@ -85,7 +86,7 @@ final class GuiStartScreen {
         field.setPromptText("Player name");
         field.setPrefWidth(190);
         field.setMinHeight(44);
-        field.getStyleClass().add("player-field");
+        GuiStyles.applyPlayerField(field);
         return field;
     }
 

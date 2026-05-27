@@ -46,7 +46,7 @@ final class GameTableRenderer {
                 continue;
             }
             VBox panel = new VBox(12);
-            panel.getStyleClass().add("opponent-card");
+            GuiStyles.applyOpponentCard(panel);
             panel.getChildren().addAll(
                     playerHeader(player),
                     metricRow(
@@ -61,10 +61,7 @@ final class GameTableRenderer {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
-            view.getStyleClass().add("card-interactive");
-            if (card == selectedCard) {
-                view.getStyleClass().add("card-selected");
-            }
+            GuiStyles.applyCard(view, card, false, true, card == selectedCard);
             view.setOnMouseClicked(event -> onSelect.accept(card));
             handPane.getChildren().add(view);
         }
@@ -72,7 +69,7 @@ final class GameTableRenderer {
 
     static Label sectionTitle(String text) {
         Label label = new Label(text);
-        label.getStyleClass().add("section-title");
+        GuiStyles.applySectionTitle(label);
         return label;
     }
 
@@ -92,10 +89,9 @@ final class GameTableRenderer {
             Label colorChip = new Label(color.name().replace('_', ' ')
                     + "  " + cards.size() + "/" + color.getSetSize());
             colorChip.setMinWidth(124);
-            colorChip.getStyleClass().add("property-chip");
-            colorChip.setStyle("-fx-background-color: " + GuiStyles.propertyColor(color) + ";");
+            GuiStyles.applyPropertyChip(colorChip, GuiStyles.propertyColor(color));
             Label setState = new Label(complete ? "COMPLETE SET" : "Open Set");
-            setState.getStyleClass().addAll("set-state", complete ? "set-complete" : "set-open");
+            GuiStyles.applySetState(setState, complete);
             FlowPane cardsPane = cardFlow(cards);
             propertyLine.getChildren().addAll(colorChip, setState, cardsPane);
             row.getChildren().add(propertyLine);
@@ -105,8 +101,7 @@ final class GameTableRenderer {
                 improvementLine.setAlignment(Pos.CENTER_LEFT);
                 Label improvementLabel = new Label("Buildings");
                 improvementLabel.setMinWidth(104);
-                improvementLabel.getStyleClass().add("property-chip"); // Reusing for similar look
-                improvementLabel.setStyle("-fx-text-fill: #24443d; -fx-background-color: rgba(20,54,48,0.10);");
+                GuiStyles.applyImprovementChip(improvementLabel);
                 improvementLine.getChildren().addAll(improvementLabel, cardFlow(new ArrayList<>(colorImprovements)));
                 row.getChildren().add(improvementLine);
             }
@@ -143,29 +138,26 @@ final class GameTableRenderer {
         body.setPadding(new Insets(0, 10, 10, 10));
 
         Label accent = new Label();
-        accent.getStyleClass().add("card-accent");
         accent.setMaxWidth(Double.MAX_VALUE);
-        accent.setStyle("-fx-background-color: " + GuiStyles.cardAccent(card) + ";");
+        GuiStyles.applyCardAccent(accent, card);
 
         Label type = new Label(card.getType().name().replace('_', ' '));
-        type.getStyleClass().add("card-type");
+        GuiStyles.applyCardType(type);
 
         Label name = new Label(card.getName());
-        name.getStyleClass().add("card-name");
+        GuiStyles.applyCardName(name, mini);
         name.setWrapText(true);
         name.setMaxHeight(mini ? 40 : 60);
 
         HBox valueContainer = new HBox();
-        valueContainer.getStyleClass().add("card-value-container");
+        GuiStyles.applyCardValueContainer(valueContainer);
         Label value = new Label(card.getMonetaryValue() + "M");
-        value.getStyleClass().add("card-value");
+        GuiStyles.applyCardValue(value, mini);
         valueContainer.getChildren().add(value);
 
         body.getChildren().addAll(accent, type, name, valueContainer);
         StackPane wrapper = new StackPane(body);
-        wrapper.getStyleClass().add("card-base");
-        if (mini) wrapper.getStyleClass().add("card-mini");
-        wrapper.getStyleClass().add(GuiStyles.cardClass(card));
+        GuiStyles.applyCard(wrapper, card, mini, false, false);
         return wrapper;
     }
 
@@ -176,9 +168,9 @@ final class GameTableRenderer {
         avatar.setMinWidth(36);
         avatar.setMinHeight(36);
         avatar.setAlignment(Pos.CENTER);
-        avatar.getStyleClass().add("avatar");
+        GuiStyles.applyAvatar(avatar);
         Label name = new Label(player.getName());
-        name.getStyleClass().add("player-name");
+        GuiStyles.applyPlayerName(name);
         header.getChildren().addAll(avatar, name);
         return header;
     }
@@ -187,11 +179,11 @@ final class GameTableRenderer {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(box, Priority.ALWAYS);
-        box.getStyleClass().add("metric-box");
+        GuiStyles.applyMetricBox(box);
         Label key = new Label(label);
-        key.getStyleClass().add("metric-key");
+        GuiStyles.applyMetricKey(key);
         Label val = new Label(value);
-        val.getStyleClass().add("metric-val");
+        GuiStyles.applyMetricValue(val);
         box.getChildren().addAll(key, val);
         return box;
     }
