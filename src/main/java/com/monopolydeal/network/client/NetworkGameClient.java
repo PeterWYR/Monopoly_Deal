@@ -1,0 +1,132 @@
+package com.monopolydeal.network.client;
+
+import com.monopolydeal.network.protocol.GameOverPayload;
+import com.monopolydeal.network.protocol.GameStatePayload;
+import com.monopolydeal.network.protocol.LobbyUpdatePayload;
+import com.monopolydeal.network.protocol.Message;
+import com.monopolydeal.network.protocol.MessageCodec;
+import com.monopolydeal.network.protocol.MessageType;
+import com.monopolydeal.network.protocol.ReactionRequestPayload;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+
+public class NetworkGameClient {
+
+    private final HttpClient httpClient;
+    private volatile WebSocket webSocket;
+    private final Listener listener;
+    private final MessageBuffer buffer = new MessageBuffer();
+
+    public NetworkGameClient(Listener listener) {
+        this.httpClient = HttpClient.newHttpClient();
+        this.listener = listener;
+    }
+
+    public CompletableFuture<Void> connect(String host, int port) {
+        return connect(host, port, null);
+    }
+
+    public CompletableFuture<Void> connect(String host, int port, String roomId) {
+        String path = roomId != null && !roomId.isBlank()
+                ? "/?" + roomId
+                : "/";
+        URI uri = URI.create("ws://" + host + ":" + port + path);
+        return httpClient.newWebSocketBuilder()
+                .buildAsync(uri, new WebSocketListener())
+                .thenAccept(ws -> {
+                    this.webSocket = ws;
+                    listener.onConnected();
+                });
+    }
+
+    public void send(Message message) {
+        WebSocket ws = this.webSocket;
+        if (ws == null) {
+            throw new IllegalStateException("Not connected");
+        }
+        ws.sendText(MessageCodec.encode(message), true);
+    }
+
+    public void close() {
+        WebSocket ws = this.webSocket;
+        if (ws != null) {
+            ws.sendClose(WebSocket.NORMAL_CLOSURE, "");
+        }
+    }
+
+    public boolean isConnected() {
+        WebSocket ws = this.webSocket;
+        return ws != null && !ws.isOutputClosed() && !ws.isInputClosed();
+    }
+
+    public interface Listener {
+        default void onConnected() {}
+        default void onDisconnected() {}
+        default void onLobbyUpdate(LobbyUpdatePayload lobby) {}
+        default void onGameStarted(GameStatePayload state) {}
+        default void onGameStateUpdate(GameStatePayload state) {}
+        default void onGameOver(GameOverPayload gameOver) {}
+        default void onReactionRequest(ReactionRequestPayload reaction) {}
+        default void onError(String message) {}
+    }
+
+    private class WebSocketListener implements WebSocket.Listener {
+        private final StringBuilder textBuffer = new StringBuilder();
+
+        @Override
+        public void onOpen(WebSocket webSocket) {
+            webSocket.request(Long.MAX_VALUE);
+            WebSocket.Listener.super.onOpen(webSocket);
+        }
+
+        @Override
+        public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
+            textBuffer.append(data);
+            if (last) {
+                String text = textBuffer.toString();
+                textBuffer.setLength(0);
+                try {
+                    Message msg = MessageCodec.decode(text);
+                    dispatch(msg);
+                } catch (Exception e) {
+                    listener.onError("Failed to decode message: " + e.getMessage());
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+            listener.onDisconnected();
+            return null;
+        }
+
+        @Override
+        public void onError(WebSocket webSocket, Throwable error) {
+            listener.onError(error != null ? error.getMessage() : "Unknown error");
+        }
+
+        private void dispatch(Message msg) {
+            switch (msg.type()) {
+                case LOBBY_UPDATE -> listener.onLobbyUpdate(msg.payloadAs(LobbyUpdatePayload.class));
+                case GAME_STARTED -> listener.onGameStarted(msg.payloadAs(GameStatePayload.class));
+                case GAME_STATE_UPDATE -> listener.onGameStateUpdate(msg.payloadAs(GameStatePayload.class));
+                case GAME_OVER -> listener.onGameOver(msg.payloadAs(GameOverPayload.class));
+                case REACTION_REQUEST -> listener.onReactionRequest(msg.payloadAs(ReactionRequestPayload.class));
+                case ERROR -> {
+                    var payload = msg.payloadAs(com.monopolydeal.network.protocol.ErrorPayload.class);
+                    listener.onError(payload.message());
+                }
+                default -> {}
+            }
+        }
+    }
+
+    private static class MessageBuffer {
+        // reserved for future flow-control / queued sends
+    }
+}

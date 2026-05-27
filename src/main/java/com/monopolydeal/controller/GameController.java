@@ -5,96 +5,50 @@ import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.PropertyColor;
-import com.monopolydeal.facade.GameFacade;
 
 import java.util.List;
 import java.util.Map;
 
-public class GameController {
-    private final GameFacade gameFacade;
+public interface GameController {
+    Game startGame(List<String> playerNames);
 
-    public GameController(GameFacade gameFacade) {
-        this.gameFacade = gameFacade;
-    }
+    Game getGame();
 
-    public Game startGame(List<String> playerNames) {
-        return gameFacade.startNewGame(playerNames);
-    }
+    void drawForCurrentPlayer();
 
-    public Game getGame() {
-        return gameFacade.getGame();
-    }
+    void playCardToBank(Card card);
 
-    public void drawForCurrentPlayer() {
-        gameFacade.drawForCurrentPlayer();
-    }
+    void playProperty(Card card, PropertyColor color);
 
-    public void playCardToBank(Card card) {
-        gameFacade.playCardToBank(card);
-    }
+    void playActionCard(ActionCard actionCard);
 
-    public void playProperty(Card card, PropertyColor color) {
-        gameFacade.playProperty(card, color);
-    }
+    void playHouse(ActionCard houseCard, PropertyColor color);
 
-    public void playActionCard(ActionCard actionCard) {
-        gameFacade.playActionCard(actionCard);
-    }
+    void playHotel(ActionCard hotelCard, PropertyColor color);
 
-    public void playHouse(ActionCard houseCard, PropertyColor color) {
-        gameFacade.playHouse(houseCard, color);
-    }
+    void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards);
 
-    public void playHotel(ActionCard hotelCard, PropertyColor color) {
-        gameFacade.playHotel(hotelCard, color);
-    }
+    void playSlyDeal(ActionCard actionCard, Player target, Card stolenProperty, PropertyColor destinationColor);
 
-    public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
-        gameFacade.playDebtCollector(actionCard, target, paymentCards);
-    }
+    void playForcedDeal(ActionCard actionCard, Player target,
+                        Card currentPlayerProperty, PropertyColor targetDestinationColor,
+                        Card targetProperty, PropertyColor currentPlayerDestinationColor);
 
-    public void playSlyDeal(ActionCard actionCard, Player target, Card stolenProperty, PropertyColor destinationColor) {
-        gameFacade.playSlyDeal(actionCard, target, stolenProperty, destinationColor);
-    }
-    public void playForcedDeal(ActionCard actionCard, Player target,
-                               Card currentPlayerProperty, PropertyColor targetDestinationColor,
-                               Card targetProperty, PropertyColor currentPlayerDestinationColor) {
-        gameFacade.playForcedDeal(actionCard, target,
-                currentPlayerProperty, targetDestinationColor,
-                targetProperty, currentPlayerDestinationColor);
-    }
+    void playDealBreaker(ActionCard actionCard, Player target, PropertyColor color);
 
-    public void playDealBreaker(ActionCard actionCard, Player target, PropertyColor color) {
-        gameFacade.playDealBreaker(actionCard, target, color);
-    }
+    void playJustSayNo(ActionCard canceledActionCard, Player responder, ActionCard justSayNoCard);
 
-    public void playJustSayNo(ActionCard canceledActionCard, Player responder, ActionCard justSayNoCard) {
-        gameFacade.playJustSayNo(canceledActionCard, responder, justSayNoCard);
-    }
+    void playDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard,
+                                     Player responder, ActionCard justSayNoCard);
 
-    public void playDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard,
-                                            Player responder, ActionCard justSayNoCard) {
-        gameFacade.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard);
-    }
+    void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards);
 
-    public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
-        gameFacade.playRent(rentCard, color, target, paymentCards);
-    }
+    void playDoubleRent(ActionCard rentCard, ActionCard doubleRentCard,
+                        PropertyColor color, Player target, List<Card> paymentCards);
 
-    public void playDoubleRent(ActionCard rentCard, ActionCard doubleRentCard,
-                               PropertyColor color, Player target, List<Card> paymentCards) {
-        gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target, paymentCards);
-    }
+    void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer);
 
-    public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
-        gameFacade.playBirthday(actionCard, paymentsByPlayer);
-    }
+    void endTurn();
 
-    public void endTurn() {
-        gameFacade.endTurn();
-    }
-
-    public void discardCard(Card card) {
-        gameFacade.discardCard(card);
-    }
+    void discardCard(Card card);
 }

@@ -1,6 +1,6 @@
 package com.monopolydeal.app;
 
-import com.monopolydeal.controller.GameController;
+import com.monopolydeal.controller.LocalGameController;
 import com.monopolydeal.facade.GameFacade;
 import com.monopolydeal.observer.GameEventPublisher;
 import com.monopolydeal.service.DeckFactory;
@@ -13,7 +13,7 @@ public class Main {
         eventPublisher.subscribe(event -> System.out.println(event.message()));
 
         GameFacade gameFacade = new GameFacade(new DeckFactory(), new TurnManager(), eventPublisher);
-        GameController gameController = new GameController(gameFacade);
+        LocalGameController gameController = new LocalGameController(gameFacade);
         new GuiApplication(gameController).launch();
     }
 }

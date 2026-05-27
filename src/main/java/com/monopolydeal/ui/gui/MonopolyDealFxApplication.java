@@ -3,9 +3,12 @@ package com.monopolydeal.ui.gui;
 import com.monopolydeal.controller.GameController;
 import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.Card;
+import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
+import com.monopolydeal.network.client.NetworkGameController;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -26,6 +29,7 @@ public class MonopolyDealFxApplication extends Application {
     private static GameController configuredController;
 
     private GameController gameController;
+    private GameController localController;
     private GuiActionHandler actionHandler;
     private BorderPane root;
     private VBox eventLog;
@@ -55,6 +59,7 @@ public class MonopolyDealFxApplication extends Application {
             throw new IllegalStateException("Game controller has not been configured");
         }
         gameController = configuredController;
+        localController = configuredController;
         actionHandler = new GuiActionHandler(
                 gameController,
                 () -> selectedCard,
@@ -75,17 +80,80 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private void showStartScreen() {
-        root.setCenter(GuiStartScreen.create(names -> {
-            gameController.startGame(names);
-            selectedCard = null;
-            winnerAnnounced = false;
-            log("Game started with " + names.size() + " players.");
-            showGameTable();
-        }));
+        root.setCenter(GuiStartScreen.create(
+                names -> {
+                    if (gameController instanceof NetworkGameController) {
+                        gameController = localController;
+                        actionHandler.setGameController(localController);
+                    }
+                    gameController.startGame(names);
+                    selectedCard = null;
+                    winnerAnnounced = false;
+                    log("Game started with " + names.size() + " players.");
+                    showGameTable();
+                },
+                (server, name) -> networkJoin(server, name)));
         root.setTop(null);
         root.setLeft(null);
         root.setRight(null);
         root.setBottom(null);
+    }
+
+    private void networkJoin(String server, String name) {
+        String host;
+        int port;
+        String roomId = null;
+
+        String addressPart = server;
+        if (server.contains("/")) {
+            String[] split = server.split("/", 2);
+            addressPart = split[0].trim();
+            roomId = split[1].trim();
+            if (roomId.isEmpty()) roomId = null;
+        }
+
+        String[] parts = addressPart.split(":");
+        if (parts.length != 2) {
+            GuiDialogs.showError("Invalid server address. Use format: host:port[/room]");
+            return;
+        }
+        host = parts[0].trim();
+        try {
+            port = Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException e) {
+            GuiDialogs.showError("Invalid port number.");
+            return;
+        }
+        if (host.isEmpty() || name.isBlank()) {
+            GuiDialogs.showError("Please enter valid server address and name.");
+            return;
+        }
+
+        NetworkGameController netController = new NetworkGameController();
+        this.gameController = netController;
+        this.actionHandler.setGameController(netController);
+
+        netController.setErrorHandler(msg -> Platform.runLater(() -> GuiDialogs.showError(msg)));
+        netController.getClientState().addChangeListener(() -> {
+            if (netController.getClientState().isInGame()) {
+                Platform.runLater(() -> {
+                    selectedCard = null;
+                    winnerAnnounced = false;
+                    showGameTable();
+                });
+            } else if (netController.getClientState().getLobbyState() != null) {
+                Platform.runLater(() -> updateLobbyScreen(netController));
+            }
+        });
+
+        netController.connect(host, port, roomId).thenRun(() -> {
+            netController.joinGame(name);
+            log("Connected to " + server + " as " + name);
+            Platform.runLater(() -> showLobbyScreen(netController, name));
+        }).exceptionally(ex -> {
+            Platform.runLater(() -> GuiDialogs.showError("Connection failed: " + ex.getMessage()));
+            return null;
+        });
     }
 
     private void showGameTable() {
@@ -199,9 +267,11 @@ public class MonopolyDealFxApplication extends Application {
         turnLabel.setText(game.getTurnState().name());
         actionsLabel.setText("Actions " + game.getActionsPlayedThisTurn() + "/3");
         handHintLabel.setText(handHint(game));
-        GameTableRenderer.renderCurrentPlayer(currentPlayerPanel, game.getCurrentPlayer());
+
+        Player displayPlayer = displayPlayer(game);
+        GameTableRenderer.renderCurrentPlayer(currentPlayerPanel, displayPlayer);
         GameTableRenderer.renderOpponents(opponentsPanel, game);
-        renderHand(game);
+        renderHand(displayPlayer);
         updateControlAvailability(game);
         if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
             winnerAnnounced = true;
@@ -210,10 +280,32 @@ public class MonopolyDealFxApplication extends Application {
         }
     }
 
-    private void renderHand(Game game) {
-        GameTableRenderer.renderHand(handPane, game.getCurrentPlayer(), selectedCard, card -> {
+    private Player displayPlayer(Game game) {
+        if (gameController instanceof NetworkGameController net) {
+            String myName = net.getClientState().getMyPlayerName();
+            if (myName != null) {
+                return game.getPlayers().stream()
+                        .filter(p -> p.getName().equals(myName))
+                        .findFirst()
+                        .orElse(game.getCurrentPlayer());
+            }
+        }
+        return game.getCurrentPlayer();
+    }
+
+    private boolean isMyTurn() {
+        if (gameController instanceof NetworkGameController net) {
+            String myName = net.getClientState().getMyPlayerName();
+            Game game = game();
+            return myName != null && game != null && myName.equals(game.getCurrentPlayer().getName());
+        }
+        return true;
+    }
+
+    private void renderHand(Player player) {
+        GameTableRenderer.renderHand(handPane, player, selectedCard, card -> {
             selectedCard = card;
-            renderHand(game());
+            renderHand(displayPlayer(game()));
             updateControlAvailability(game());
         });
     }
@@ -221,6 +313,9 @@ public class MonopolyDealFxApplication extends Application {
     private String handHint(Game game) {
         if (game.getGameState() == GameState.FINISHED) {
             return "Game over. Start a new game to play again.";
+        }
+        if (!isMyTurn()) {
+            return "Waiting for " + game.getCurrentPlayer().getName() + " to finish their turn...";
         }
         if (game.getTurnState() == TurnState.DRAW) {
             return game.getCurrentPlayer().getName() + " must draw before playing cards.";
@@ -232,7 +327,12 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private void updateControlAvailability(Game game) {
-        GuiMoveAvailability.Controls controls = GuiMoveAvailability.controlsFor(game, selectedCard);
+        GuiMoveAvailability.Controls controls;
+        if (!isMyTurn()) {
+            controls = new GuiMoveAvailability.Controls(false, false, false, false, false, false);
+        } else {
+            controls = GuiMoveAvailability.controlsFor(game, selectedCard);
+        }
         setButtonEnabled(drawButton, controls.draw());
         setButtonEnabled(bankButton, controls.bank());
         setButtonEnabled(propertyButton, controls.property());
@@ -303,5 +403,72 @@ public class MonopolyDealFxApplication extends Application {
 
     private Game game() {
         return gameController.getGame();
+    }
+
+    private void showLobbyScreen(NetworkGameController netController, String myName) {
+        VBox panel = buildLobbyPanel(netController, myName);
+        root.setCenter(panel);
+        root.setTop(null);
+        root.setLeft(null);
+        root.setRight(null);
+        root.setBottom(null);
+    }
+
+    private void updateLobbyScreen(NetworkGameController netController) {
+        if (root.getCenter() instanceof VBox panel) {
+            VBox updated = buildLobbyPanel(netController,
+                    netController.getClientState().getMyPlayerName());
+            root.setCenter(updated);
+        }
+    }
+
+    private VBox buildLobbyPanel(NetworkGameController netController, String myName) {
+        VBox panel = new VBox(18);
+        panel.setAlignment(Pos.CENTER_LEFT);
+        panel.setPadding(new Insets(72));
+        GuiStyles.applyStartScreen(panel);
+
+        Label title = new Label("Lobby");
+        GuiStyles.applyStartTitle(title);
+
+        Label status = new Label("Connected as " + (myName != null ? myName : "..."));
+        status.setStyle("-fx-font-size: 16; -fx-text-fill: #4ecdc4;");
+
+        VBox playerList = new VBox(8);
+        playerList.setPadding(new Insets(12, 0, 12, 0));
+
+        var lobby = netController.getClientState().getLobbyState();
+        if (lobby != null) {
+            for (String playerName : lobby.players()) {
+                Boolean ready = lobby.readyStatus().getOrDefault(playerName, false);
+                Label playerLabel = new Label("  " + (ready ? "[Ready] " : "[Waiting] ") + playerName);
+                playerLabel.setStyle("-fx-font-size: 15; -fx-text-fill: "
+                        + (ready ? "#4ecdc4" : "rgba(255,255,255,0.7)") + ";");
+                playerList.getChildren().add(playerLabel);
+            }
+        } else {
+            Label waitLabel = new Label("  Waiting for lobby info...");
+            waitLabel.setStyle("-fx-font-size: 14; -fx-text-fill: rgba(255,255,255,0.5);");
+            playerList.getChildren().add(waitLabel);
+        }
+
+        Button startButton = new Button("Start Game");
+        GuiStyles.applyPrimaryButton(startButton);
+        startButton.setMinHeight(44);
+        startButton.setOnAction(e -> netController.startGame());
+
+        Button disconnectButton = new Button("Disconnect");
+        GuiStyles.applySecondaryButton(disconnectButton);
+        disconnectButton.setOnAction(e -> {
+            netController.disconnect();
+            showStartScreen();
+        });
+
+        HBox buttons = new HBox(12, startButton, disconnectButton);
+
+        VBox content = new VBox(22, title, status, playerList, buttons);
+        content.setMaxWidth(560);
+        panel.getChildren().add(content);
+        return panel;
     }
 }

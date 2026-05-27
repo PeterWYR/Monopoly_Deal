@@ -20,7 +20,7 @@ final class GuiActionHandler {
     private static final int DEBT_COLLECTOR_AMOUNT = 5;
     private static final int BIRTHDAY_AMOUNT = 2;
 
-    private final GameController gameController;
+    private volatile GameController gameController;
     private final RentCalculator rentCalculator = new RentCalculator();
     private final Supplier<Card> selectedCard;
     private final Consumer<Card> selectCard;
@@ -38,6 +38,10 @@ final class GuiActionHandler {
         this.selectCard = selectCard;
         this.refresh = refresh;
         this.log = log;
+    }
+
+    void setGameController(GameController gameController) {
+        this.gameController = gameController;
     }
 
     void drawForCurrentPlayer() {
