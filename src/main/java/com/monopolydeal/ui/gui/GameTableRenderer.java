@@ -11,6 +11,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -28,8 +29,9 @@ final class GameTableRenderer {
         currentPlayerPanel.getChildren().setAll(
                 sectionTitle("Current Player"),
                 playerHeader(player),
-                metric("Hand", String.valueOf(player.getHandSize())),
-                metric("Bank", totalValue(player.getBank()) + "M"),
+                metricRow(
+                        metric("Hand", String.valueOf(player.getHandSize())),
+                        metric("Bank", totalValue(player.getBank()) + "M")),
                 sectionTitle("Bank"),
                 cardFlow(player.getBank()),
                 sectionTitle("Properties"),
@@ -47,8 +49,9 @@ final class GameTableRenderer {
             panel.getStyleClass().add("opponent-card");
             panel.getChildren().addAll(
                     playerHeader(player),
-                    metric("Hand", String.valueOf(player.getHandSize())),
-                    metric("Bank", totalValue(player.getBank()) + "M"),
+                    metricRow(
+                            metric("Hand", String.valueOf(player.getHandSize())),
+                            metric("Bank", totalValue(player.getBank()) + "M")),
                     propertyGrid(player));
             opponentsPanel.getChildren().add(panel);
         }
@@ -58,6 +61,7 @@ final class GameTableRenderer {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
+            view.getStyleClass().add("card-interactive");
             if (card == selectedCard) {
                 view.getStyleClass().add("card-selected");
             }
@@ -182,6 +186,7 @@ final class GameTableRenderer {
     private static HBox metric(String label, String value) {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(box, Priority.ALWAYS);
         box.getStyleClass().add("metric-box");
         Label key = new Label(label);
         key.getStyleClass().add("metric-key");
@@ -189,6 +194,12 @@ final class GameTableRenderer {
         val.getStyleClass().add("metric-val");
         box.getChildren().addAll(key, val);
         return box;
+    }
+
+    private static HBox metricRow(HBox first, HBox second) {
+        HBox row = new HBox(8);
+        row.getChildren().addAll(first, second);
+        return row;
     }
 
     private static int totalValue(List<Card> cards) {
