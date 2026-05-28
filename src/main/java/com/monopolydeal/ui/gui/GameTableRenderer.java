@@ -9,6 +9,8 @@ import com.monopolydeal.domain.value.PropertyColor;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -133,6 +135,22 @@ final class GameTableRenderer {
     }
 
     private static StackPane cardView(Card card, boolean mini) {
+        return CardImageResolver.imageFor(card).map(image -> imageCardView(card,image,mini)).orElseGet(() -> drawnCardView(card,mini));
+    }
+
+    private static StackPane imageCardView(Card card, Image image,boolean mini) {
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(mini ? 90 : 120);
+        imageView.setFitHeight(mini ? 120 : 160);
+        imageView.setPreserveRatio(false);
+        imageView.setSmooth(true);
+
+        StackPane wrapper = new StackPane(imageView);
+        GuiStyles.applyCard(wrapper,card,mini,false,false);
+        return wrapper;
+    }
+
+    private static StackPane drawnCardView(Card card, boolean mini) {
         VBox body = new VBox(mini ? 4 : 6);
         body.setAlignment(Pos.TOP_LEFT);
         body.setPadding(new Insets(0, 10, 10, 10));

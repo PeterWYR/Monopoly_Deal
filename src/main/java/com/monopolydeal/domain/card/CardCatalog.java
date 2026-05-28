@@ -59,40 +59,40 @@ public final class CardCatalog {
     }
 
     private void addPropertyCards(List<Card> cards) {
-        cards.add(new PropertyCard("Mediterranean Avenue", 1, PropertyColor.BROWN));
-        cards.add(new PropertyCard("Baltic Avenue", 1, PropertyColor.BROWN));
+        cards.add(new PropertyCard("Old Kent Road", 1, PropertyColor.BROWN));
+        cards.add(new PropertyCard("Whitechapel Road", 1, PropertyColor.BROWN));
 
-        cards.add(new PropertyCard("Oriental Avenue", 1, PropertyColor.LIGHT_BLUE));
-        cards.add(new PropertyCard("Vermont Avenue", 1, PropertyColor.LIGHT_BLUE));
-        cards.add(new PropertyCard("Connecticut Avenue", 1, PropertyColor.LIGHT_BLUE));
+        cards.add(new PropertyCard("The Angel Islington", 1, PropertyColor.LIGHT_BLUE));
+        cards.add(new PropertyCard("Euston Road", 1, PropertyColor.LIGHT_BLUE));
+        cards.add(new PropertyCard("Pentonville Road", 1, PropertyColor.LIGHT_BLUE));
 
-        cards.add(new PropertyCard("St. Charles Place", 2, PropertyColor.PINK));
-        cards.add(new PropertyCard("States Avenue", 2, PropertyColor.PINK));
-        cards.add(new PropertyCard("Virginia Avenue", 2, PropertyColor.PINK));
+        cards.add(new PropertyCard("Pall Mall", 2, PropertyColor.PINK));
+        cards.add(new PropertyCard("Whitehall", 2, PropertyColor.PINK));
+        cards.add(new PropertyCard("Northumberland Avenue", 2, PropertyColor.PINK));
 
-        cards.add(new PropertyCard("St. James Place", 2, PropertyColor.ORANGE));
-        cards.add(new PropertyCard("Tennessee Avenue", 2, PropertyColor.ORANGE));
-        cards.add(new PropertyCard("New York Avenue", 2, PropertyColor.ORANGE));
+        cards.add(new PropertyCard("Bow Street", 2, PropertyColor.ORANGE));
+        cards.add(new PropertyCard("Marlborough Street", 2, PropertyColor.ORANGE));
+        cards.add(new PropertyCard("Vine Street", 2, PropertyColor.ORANGE));
 
-        cards.add(new PropertyCard("Kentucky Avenue", 3, PropertyColor.RED));
-        cards.add(new PropertyCard("Indiana Avenue", 3, PropertyColor.RED));
-        cards.add(new PropertyCard("Illinois Avenue", 3, PropertyColor.RED));
+        cards.add(new PropertyCard("Strand", 3, PropertyColor.RED));
+        cards.add(new PropertyCard("Fleet Street", 3, PropertyColor.RED));
+        cards.add(new PropertyCard("Trafalgar Square", 3, PropertyColor.RED));
 
-        cards.add(new PropertyCard("Atlantic Avenue", 3, PropertyColor.YELLOW));
-        cards.add(new PropertyCard("Ventnor Avenue", 3, PropertyColor.YELLOW));
-        cards.add(new PropertyCard("Marvin Gardens", 3, PropertyColor.YELLOW));
+        cards.add(new PropertyCard("Leicester Square", 3, PropertyColor.YELLOW));
+        cards.add(new PropertyCard("Coventry Street", 3, PropertyColor.YELLOW));
+        cards.add(new PropertyCard("Piccadilly", 3, PropertyColor.YELLOW));
 
-        cards.add(new PropertyCard("Pacific Avenue", 4, PropertyColor.GREEN));
-        cards.add(new PropertyCard("North Carolina Avenue", 4, PropertyColor.GREEN));
-        cards.add(new PropertyCard("Pennsylvania Avenue", 4, PropertyColor.GREEN));
+        cards.add(new PropertyCard("Regent Street", 4, PropertyColor.GREEN));
+        cards.add(new PropertyCard("Oxford Street", 4, PropertyColor.GREEN));
+        cards.add(new PropertyCard("Bond Street", 4, PropertyColor.GREEN));
 
-        cards.add(new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE));
-        cards.add(new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE));
+        cards.add(new PropertyCard("Park Lane", 4, PropertyColor.DARK_BLUE));
+        cards.add(new PropertyCard("Mayfair", 4, PropertyColor.DARK_BLUE));
 
-        cards.add(new PropertyCard("Reading Railroad", 2, PropertyColor.RAILROAD));
-        cards.add(new PropertyCard("Pennsylvania Railroad", 2, PropertyColor.RAILROAD));
-        cards.add(new PropertyCard("B&O Railroad", 2, PropertyColor.RAILROAD));
-        cards.add(new PropertyCard("Short Line", 2, PropertyColor.RAILROAD));
+        cards.add(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD));
+        cards.add(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD));
+        cards.add(new PropertyCard("Fenchurch St. Station", 2, PropertyColor.RAILROAD));
+        cards.add(new PropertyCard("Liverpool Street Station", 2, PropertyColor.RAILROAD));
 
         cards.add(new PropertyCard("Electric Company", 2, PropertyColor.UTILITY));
         cards.add(new PropertyCard("Water Works", 2, PropertyColor.UTILITY));
