@@ -4,6 +4,12 @@ import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.websocket.server.WebSocketUpgradeHandler;
 
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -34,7 +40,16 @@ public class GameServer {
         server.setHandler(wsHandler);
         server.start();
         System.out.println("Monopoly Deal server started on port " + port);
-        System.out.println("WebSocket endpoint: ws://localhost:" + port + "/");
+        System.out.println("WebSocket endpoints:");
+        List<String> lanIps = getLanIpAddresses();
+        if (lanIps.isEmpty()) {
+            System.out.println("  ws://localhost:" + port + "/");
+        } else {
+            for (String ip : lanIps) {
+                System.out.println("  ws://" + ip + ":" + port + "/");
+            }
+            System.out.println("  (ws://localhost:" + port + "/ on this machine)");
+        }
     }
 
     private void cleanupSession(String roomId, ServerGameSession session) {
@@ -61,5 +76,30 @@ public class GameServer {
 
     public Server getServer() {
         return server;
+    }
+
+    private static List<String> getLanIpAddresses() {
+        List<String> ips = new ArrayList<>();
+        try {
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface iface = interfaces.nextElement();
+                if (iface.isLoopback() || !iface.isUp()) continue;
+                if (iface.isVirtual() || iface.getName().startsWith("docker")
+                        || iface.getName().startsWith("veth") || iface.getName().startsWith("vmnet")) {
+                    continue;
+                }
+                Enumeration<InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress addr = addresses.nextElement();
+                    if (addr.isLoopbackAddress() || addr.isLinkLocalAddress()) continue;
+                    if (addr instanceof java.net.Inet4Address && addr.isSiteLocalAddress()) {
+                        ips.add(addr.getHostAddress());
+                    }
+                }
+            }
+        } catch (SocketException ignored) {
+        }
+        return ips;
     }
 }
