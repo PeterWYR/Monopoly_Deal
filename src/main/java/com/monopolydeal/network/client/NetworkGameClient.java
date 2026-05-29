@@ -11,8 +11,13 @@ import com.monopolydeal.network.protocol.ReactionRequestPayload;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 public class NetworkGameClient {
 
@@ -20,6 +25,13 @@ public class NetworkGameClient {
     private volatile WebSocket webSocket;
     private final Listener listener;
     private final MessageBuffer buffer = new MessageBuffer();
+    private final ScheduledExecutorService heartbeatScheduler =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "ws-heartbeat");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile ScheduledFuture<?> heartbeatFuture;
 
     public NetworkGameClient(Listener listener) {
         this.httpClient = HttpClient.newHttpClient();
@@ -39,6 +51,7 @@ public class NetworkGameClient {
                 .buildAsync(uri, new WebSocketListener())
                 .thenAccept(ws -> {
                     this.webSocket = ws;
+                    startHeartbeat();
                     listener.onConnected();
                 });
     }
@@ -52,6 +65,7 @@ public class NetworkGameClient {
     }
 
     public void close() {
+        stopHeartbeat();
         WebSocket ws = this.webSocket;
         if (ws != null) {
             ws.sendClose(WebSocket.NORMAL_CLOSURE, "");
@@ -61,6 +75,23 @@ public class NetworkGameClient {
     public boolean isConnected() {
         WebSocket ws = this.webSocket;
         return ws != null && !ws.isOutputClosed() && !ws.isInputClosed();
+    }
+
+    private void startHeartbeat() {
+        heartbeatFuture = heartbeatScheduler.scheduleAtFixedRate(() -> {
+            WebSocket ws = this.webSocket;
+            if (ws != null && !ws.isOutputClosed()) {
+                ws.sendPing(ByteBuffer.allocate(0));
+            }
+        }, 25, 25, TimeUnit.SECONDS);
+    }
+
+    private void stopHeartbeat() {
+        ScheduledFuture<?> f = heartbeatFuture;
+        if (f != null) {
+            f.cancel(false);
+            heartbeatFuture = null;
+        }
     }
 
     public interface Listener {
@@ -101,6 +132,7 @@ public class NetworkGameClient {
 
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+            stopHeartbeat();
             listener.onDisconnected();
             return null;
         }

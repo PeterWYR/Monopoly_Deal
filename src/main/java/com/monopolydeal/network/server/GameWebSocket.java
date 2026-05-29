@@ -14,6 +14,7 @@ import org.eclipse.jetty.websocket.api.annotations.OnWebSocketMessage;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketOpen;
 import org.eclipse.jetty.websocket.api.annotations.WebSocket;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,6 +31,7 @@ public class GameWebSocket {
 
     @OnWebSocketOpen
     public void onOpen(Session wsSession) {
+
         ServerPlayerConnection conn = new ServerPlayerConnection(wsSession);
         connections.put(wsSession, conn);
         System.out.println("Client connected: " + wsSession.getRemoteSocketAddress()
