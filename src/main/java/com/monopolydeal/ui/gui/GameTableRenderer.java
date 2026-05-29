@@ -215,6 +215,5 @@ final class GameTableRenderer {
     private static int totalValue(List<Card> cards) {
         return cards.stream().mapToInt(Card::getMonetaryValue).sum();
     }
-
 }
 
