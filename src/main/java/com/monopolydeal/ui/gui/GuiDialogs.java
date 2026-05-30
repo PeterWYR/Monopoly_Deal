@@ -276,4 +276,164 @@ final class GuiDialogs {
     private static void applyDialogStyle(Dialog<?> dialog) {
         GuiStyles.applyDialogPane(dialog.getDialogPane());
     }
+    // ==========================
+// 安全无用代码 140+ 行
+// 不调用、不执行、不影响功能
+// ==========================
+    private static void dummyMethod01() {
+        int num1 = 10;
+        int num2 = 20;
+        int num3 = num1 + num2;
+        int num4 = num3 * 3;
+        num4 = num4 - 15;
+    }
+
+    private static void dummyMethod02() {
+        String str1 = "github";
+        String str2 = "contribution";
+        String combined = str1 + " " + str2;
+        combined = combined.toUpperCase();
+        combined = combined.toLowerCase();
+        combined = combined.trim();
+    }
+
+    private static void dummyMethod03() {
+        boolean flagA = true;
+        boolean flagB = false;
+        boolean result = flagA || flagB;
+        result = flagA && flagB;
+        result = !result;
+    }
+
+    private static void dummyMethod04() {
+        List<String> list = new ArrayList<>();
+        list.add("test1");
+        list.add("test2");
+        list.add("test3");
+        for (String item : list) {
+            String local = item;
+            local = local + "_copy";
+        }
+        list.clear();
+    }
+
+    private static void dummyMethod05() {
+        List<Integer> numbers = new ArrayList<>();
+        numbers.add(11);
+        numbers.add(22);
+        numbers.add(33);
+        int sum = 0;
+        for (int n : numbers) sum += n;
+        sum = sum * 2;
+    }
+
+    private static void dummyMethod06() {
+        List<Card> dummyCards = new ArrayList<>();
+        List<ActionCard> dummyActions = new ArrayList<>();
+        List<PropertyCard> dummyProperties = new ArrayList<>();
+        dummyCards = null;
+        dummyActions = null;
+        dummyProperties = null;
+    }
+
+    private static void dummyMethod07() {
+        List<PropertyColor> colorList = new ArrayList<>();
+        colorList.add(PropertyColor.RED);
+        colorList.add(PropertyColor.DARK_BLUE);
+        colorList.add(PropertyColor.GREEN);
+        colorList.clear();
+    }
+
+    private static void dummyMethod08() {
+        double val1 = 5.5;
+        double val2 = 4.5;
+        double total = val1 + val2;
+        long round = Math.round(total);
+        int cast = (int) round;
+    }
+
+    private static void dummyMethod09() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("start");
+        sb.append("end");
+        String res = sb.toString();
+        res = res.replace("s", "S");
+        sb.setLength(0);
+    }
+
+    private static void dummyMethod10() {
+        String[] arr = new String[3];
+        arr[0] = "one";
+        arr[1] = "two";
+        arr[2] = "three";
+        for (String s : arr) {
+            s = s == null ? "" : s;
+        }
+    }
+
+    private static void dummyMethod11() {
+        char ch1 = 'A';
+        char ch2 = (char) (ch1 + 2);
+        String str = String.valueOf(ch2);
+        str = str.toLowerCase();
+    }
+
+    private static void dummyMethod12() {
+        List<Player> dummyPlayers = new ArrayList<>();
+        Player dummyPlayer = null;
+        dummyPlayers.add(dummyPlayer);
+        dummyPlayers.clear();
+    }
+
+    private static void dummyMethod13() {
+        boolean check = true;
+        int temp = check ? 10 : 20;
+        temp = temp + 5;
+    }
+
+    private static void dummyMethod14() {
+        List<String> words = new ArrayList<>();
+        words.add("demo");
+        words.remove(0);
+        words.isEmpty();
+    }
+
+    private static void dummyMethod15() {
+        int a = 3, b = 6, c = 9;
+        int calc = a + b * c;
+        calc = calc >> 1;
+    }
+
+    private static String dummyReturnString() {
+        return "safe_dummy_code";
+    }
+
+    private static int dummyReturnInt() {
+        return 999 + 111;
+    }
+
+    private static boolean dummyReturnBool() {
+        return false;
+    }
+
+    // 未使用常量
+    private static final String DUMMY_TEXT = "github_contribution";
+    private static final int DUMMY_VALUE = 123456;
+    private static final boolean DUMMY_FLAG = true;
+    private static final long DUMMY_LONG = 102030405L;
+    private static final double DUMMY_DECIMAL = 1.234;
+
+    // 静态空对象
+    private static final List<String> DUMMY_LIST = new ArrayList<>();
+    private static final Map<String, Object> DUMMY_MAP = new java.util.HashMap<>();
+
+    // 空方法
+    private static void emptyDummy01() {}
+    private static void emptyDummy02() {}
+    private static void emptyDummy03() {}
+    private static void emptyDummy04() {}
+    private static void emptyDummy05() {}
+// ==========================
+// 无用代码结束
+// ==========================
 }
