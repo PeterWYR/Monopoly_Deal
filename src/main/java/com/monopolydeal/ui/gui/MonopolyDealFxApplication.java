@@ -15,12 +15,16 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Ellipse;
 import javafx.stage.Stage;
 
 import java.util.Objects;
@@ -35,7 +39,7 @@ public class MonopolyDealFxApplication extends Application {
     private VBox eventLog;
     private FlowPane handPane;
     private VBox currentPlayerPanel;
-    private VBox opponentsPanel;
+    private FlowPane opponentsPanel;
     private Label statusLabel;
     private Label turnLabel;
     private Label actionsLabel;
@@ -197,14 +201,71 @@ public class MonopolyDealFxApplication extends Application {
         return currentPlayerPanel;
     }
 
-    private ScrollPane buildCenterTable() {
-        opponentsPanel = new VBox(18);
+    private StackPane buildCenterTable() {
+        opponentsPanel = new FlowPane(14, 14);
         GuiStyles.applyOpponentsPanel(opponentsPanel);
 
         ScrollPane scrollPane = new ScrollPane(opponentsPanel);
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        return scrollPane;
+        scrollPane.setMaxHeight(250);
+        GuiStyles.applyTableScrollPane(scrollPane);
+        StackPane.setAlignment(scrollPane, Pos.TOP_CENTER);
+
+        StackPane table = new StackPane();
+        GuiStyles.applyTableBackdrop(table);
+        table.getChildren().addAll(buildFeltTableLayer(), buildTableMarkers(), scrollPane);
+        return table;
+    }
+
+    private Pane buildFeltTableLayer() {
+        Pane layer = new Pane();
+        layer.setMouseTransparent(true);
+
+        Ellipse rail = new Ellipse();
+        rail.centerXProperty().bind(layer.widthProperty().divide(2));
+        rail.centerYProperty().bind(layer.heightProperty().divide(2));
+        rail.radiusXProperty().bind(layer.widthProperty().multiply(0.47));
+        rail.radiusYProperty().bind(layer.heightProperty().multiply(0.40));
+        GuiStyles.applyTableRail(rail);
+
+        Ellipse felt = new Ellipse();
+        felt.centerXProperty().bind(layer.widthProperty().divide(2));
+        felt.centerYProperty().bind(layer.heightProperty().divide(2));
+        felt.radiusXProperty().bind(layer.widthProperty().multiply(0.40));
+        felt.radiusYProperty().bind(layer.heightProperty().multiply(0.33));
+        GuiStyles.applyTableFelt(felt);
+
+        Ellipse highlight = new Ellipse();
+        highlight.centerXProperty().bind(layer.widthProperty().multiply(0.42));
+        highlight.centerYProperty().bind(layer.heightProperty().multiply(0.38));
+        highlight.radiusXProperty().bind(layer.widthProperty().multiply(0.22));
+        highlight.radiusYProperty().bind(layer.heightProperty().multiply(0.12));
+        highlight.setEffect(new GaussianBlur(28));
+        GuiStyles.applyTableHighlight(highlight);
+
+        layer.getChildren().addAll(rail, felt, highlight);
+        return layer;
+    }
+
+    private HBox buildTableMarkers() {
+        HBox markers = new HBox(22,
+                tableMarker("DECK", "Draw pile"),
+                tableMarker("DISCARD", "Played cards"));
+        markers.setAlignment(Pos.CENTER);
+        markers.setMouseTransparent(true);
+        GuiStyles.applyTableMarkers(markers);
+        return markers;
+    }
+
+    private VBox tableMarker(String title, String subtitle) {
+        Label titleLabel = new Label(title);
+        GuiStyles.applyTableMarkerTitle(titleLabel);
+        Label subtitleLabel = new Label(subtitle);
+        GuiStyles.applyTableMarkerSubtitle(subtitleLabel);
+        VBox marker = new VBox(4, titleLabel, subtitleLabel);
+        marker.setAlignment(Pos.CENTER);
+        GuiStyles.applyTableMarker(marker);
+        return marker;
     }
 
     private VBox buildEventPanel() {

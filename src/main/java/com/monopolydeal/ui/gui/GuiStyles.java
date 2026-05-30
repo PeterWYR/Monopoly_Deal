@@ -4,10 +4,12 @@ import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.value.PropertyColor;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Ellipse;
 
 final class GuiStyles {
     private static final String ACTION_BUTTON_BASE = """
@@ -98,17 +100,23 @@ final class GuiStyles {
     }
 
     static void applyOpponentsPanel(Region panel) {
-        panel.setStyle("-fx-background-color: #f5f5f5; -fx-padding: 24;");
+        panel.setStyle("""
+                -fx-background-color: transparent;
+                -fx-padding: 22 34 0 34;
+                """);
     }
 
     static void applyOpponentCard(Region card) {
         card.setStyle("""
-                -fx-background-color: #ffffff;
+                -fx-background-color:
+                    linear-gradient(to bottom, rgba(6,34,27,0.86), rgba(4,22,18,0.76));
                 -fx-background-radius: 8;
                 -fx-border-radius: 8;
-                -fx-border-color: #e0e0e0;
-                -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.08), 12, 0, 0, 4);
-                -fx-padding: 20;
+                -fx-border-color: rgba(246,225,176,0.34);
+                -fx-effect:
+                    dropshadow(three-pass-box, rgba(0,0,0,0.42), 20, 0, 0, 8),
+                    innershadow(three-pass-box, rgba(255,255,255,0.10), 12, 0, 0, 1);
+                -fx-padding: 14;
                 """);
     }
 
@@ -134,8 +142,8 @@ final class GuiStyles {
 
     static void applyHandPanel(Region panel) {
         panel.setStyle("""
-                -fx-background-color: rgba(11,32,29,0.95);
-                -fx-border-color: rgba(255,255,255,0.12);
+                -fx-background-color: linear-gradient(to bottom, #0d2b24, #071814);
+                -fx-border-color: rgba(245,217,145,0.22);
                 -fx-border-width: 1 0 0 0;
                 -fx-padding: 12 24 24 24;
                 """);
@@ -145,10 +153,91 @@ final class GuiStyles {
         label.setStyle("""
                 -fx-padding: 8 10;
                 -fx-background-radius: 7;
-                -fx-background-color: rgba(255,255,255,0.08);
+                -fx-background-color: rgba(246,229,181,0.11);
                 -fx-text-fill: #f3ead0;
                 -fx-font-size: 12;
                 -fx-font-weight: 800;
+                """);
+    }
+
+    static void applyTableBackdrop(StackPane table) {
+        table.setStyle("""
+                -fx-background-color:
+                    radial-gradient(center 50% 52%, radius 72%, rgba(56,145,89,0.48), transparent),
+                    radial-gradient(center 50% 45%, radius 35%, rgba(255,255,255,0.10), transparent),
+                    linear-gradient(to bottom right, #071713, #0d3c2f 48%, #061814);
+                """);
+    }
+
+    static void applyTableScrollPane(ScrollPane scrollPane) {
+        scrollPane.setStyle("""
+                -fx-background: transparent;
+                -fx-background-color: transparent;
+                -fx-padding: 0;
+                """);
+    }
+
+    static void applyTableRail(Ellipse rail) {
+        rail.setStyle("""
+                -fx-fill:
+                    radial-gradient(center 48% 43%, radius 68%, #a46b35, #5a301b 58%, #21100a 86%);
+                -fx-stroke: rgba(255,222,158,0.34);
+                -fx-stroke-width: 3;
+                -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.62), 30, 0, 0, 12);
+                """);
+    }
+
+    static void applyTableFelt(Ellipse felt) {
+        felt.setStyle("""
+                -fx-fill:
+                    radial-gradient(center 42% 36%, radius 67%, #37a162, #147246 55%, #073c28);
+                -fx-stroke: rgba(10,38,28,0.75);
+                -fx-stroke-width: 10;
+                -fx-effect:
+                    innershadow(three-pass-box, rgba(0,0,0,0.46), 22, 0, 0, 4),
+                    dropshadow(three-pass-box, rgba(49,164,96,0.20), 18, 0, 0, 0);
+                """);
+    }
+
+    static void applyTableHighlight(Ellipse highlight) {
+        highlight.setStyle("""
+                -fx-fill: rgba(255,255,255,0.08);
+                """);
+    }
+
+    static void applyTableMarkers(HBox markers) {
+        markers.setStyle("-fx-padding: 120 0 0 0;");
+    }
+
+    static void applyTableMarker(Region marker) {
+        marker.setStyle("""
+                -fx-min-width: 118;
+                -fx-min-height: 164;
+                -fx-background-color:
+                    linear-gradient(to bottom, rgba(5,29,21,0.35), rgba(5,29,21,0.13));
+                -fx-background-radius: 10;
+                -fx-border-radius: 10;
+                -fx-border-color: rgba(245,225,176,0.44);
+                -fx-border-width: 2;
+                -fx-effect:
+                    innershadow(three-pass-box, rgba(0,0,0,0.34), 14, 0, 0, 3),
+                    dropshadow(three-pass-box, rgba(0,0,0,0.20), 12, 0, 0, 4);
+                """);
+    }
+
+    static void applyTableMarkerTitle(Label label) {
+        label.setStyle("""
+                -fx-font-size: 13;
+                -fx-font-weight: 900;
+                -fx-text-fill: rgba(255,244,214,0.88);
+                """);
+    }
+
+    static void applyTableMarkerSubtitle(Label label) {
+        label.setStyle("""
+                -fx-font-size: 10;
+                -fx-font-weight: 800;
+                -fx-text-fill: rgba(255,244,214,0.58);
                 """);
     }
 
@@ -213,6 +302,10 @@ final class GuiStyles {
 
     static void applyEmptyLabel(Label label) {
         label.setStyle("-fx-text-fill: rgba(36,68,61,0.55); -fx-font-style: italic;");
+    }
+
+    static void applyOpponentEmptyLabel(Label label) {
+        label.setStyle("-fx-text-fill: rgba(255,244,214,0.66); -fx-font-style: italic; -fx-font-weight: 800;");
     }
 
     static void applySectionTitle(Label label) {
@@ -325,6 +418,10 @@ final class GuiStyles {
         label.setStyle("-fx-font-size: 19; -fx-font-weight: 900; -fx-text-fill: #14352f;");
     }
 
+    static void applyOpponentPlayerName(Label label) {
+        label.setStyle("-fx-font-size: 18; -fx-font-weight: 900; -fx-text-fill: #fff4d6;");
+    }
+
     static void applyMetricBox(HBox box) {
         box.setStyle("""
                 -fx-background-color: rgba(20,54,48,0.08);
@@ -334,12 +431,31 @@ final class GuiStyles {
                 """);
     }
 
+    static void applyOpponentMetricBox(HBox box) {
+        box.setStyle("""
+                -fx-background-color: rgba(255,244,214,0.12);
+                -fx-background-radius: 7;
+                -fx-border-radius: 7;
+                -fx-border-color: rgba(255,244,214,0.12);
+                -fx-padding: 7 9;
+                -fx-min-width: 96;
+                """);
+    }
+
     static void applyMetricKey(Label label) {
         label.setStyle("-fx-text-fill: #56716a; -fx-font-size: 12; -fx-font-weight: 800;");
     }
 
+    static void applyOpponentMetricKey(Label label) {
+        label.setStyle("-fx-text-fill: rgba(255,244,214,0.70); -fx-font-size: 12; -fx-font-weight: 800;");
+    }
+
     static void applyMetricValue(Label label) {
         label.setStyle("-fx-text-fill: #14352f; -fx-font-size: 14; -fx-font-weight: 900;");
+    }
+
+    static void applyOpponentMetricValue(Label label) {
+        label.setStyle("-fx-text-fill: #fff4d6; -fx-font-size: 14; -fx-font-weight: 900;");
     }
 
     static void applyStartScreen(Region region) {

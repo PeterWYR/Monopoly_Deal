@@ -30,31 +30,32 @@ final class GameTableRenderer {
     static void renderCurrentPlayer(VBox currentPlayerPanel, Player player) {
         currentPlayerPanel.getChildren().setAll(
                 sectionTitle("Current Player"),
-                playerHeader(player),
+                playerHeader(player, false),
                 metricRow(
-                        metric("Hand", String.valueOf(player.getHandSize())),
-                        metric("Bank", totalValue(player.getBank()) + "M")),
+                        metric("Hand", String.valueOf(player.getHandSize()), false),
+                        metric("Bank", totalValue(player.getBank()) + "M", false)),
                 sectionTitle("Bank"),
                 cardFlow(player.getBank()),
                 sectionTitle("Properties"),
                 propertyGrid(player));
     }
 
-    static void renderOpponents(VBox opponentsPanel, Game game) {
+    static void renderOpponents(FlowPane opponentsPanel, Game game) {
         opponentsPanel.getChildren().clear();
-        opponentsPanel.getChildren().add(sectionTitle("Players"));
         for (Player player : game.getPlayers()) {
             if (player == game.getCurrentPlayer()) {
                 continue;
             }
             VBox panel = new VBox(12);
+            panel.setPrefWidth(280);
+            panel.setMaxWidth(300);
             GuiStyles.applyOpponentCard(panel);
             panel.getChildren().addAll(
-                    playerHeader(player),
+                    playerHeader(player, true),
                     metricRow(
-                            metric("Hand", String.valueOf(player.getHandSize())),
-                            metric("Bank", totalValue(player.getBank()) + "M")),
-                    propertyGrid(player));
+                            metric("Hand", String.valueOf(player.getHandSize()), true),
+                            metric("Bank", totalValue(player.getBank()) + "M", true)),
+                    opponentPropertySummary(player));
             opponentsPanel.getChildren().add(panel);
         }
     }
@@ -135,10 +136,12 @@ final class GameTableRenderer {
     }
 
     private static StackPane cardView(Card card, boolean mini) {
-        return CardImageResolver.imageFor(card).map(image -> imageCardView(card,image,mini)).orElseGet(() -> drawnCardView(card,mini));
+        return CardImageResolver.imageFor(card)
+                .map(image -> imageCardView(card, image, mini))
+                .orElseGet(() -> drawnCardView(card, mini));
     }
 
-    private static StackPane imageCardView(Card card, Image image,boolean mini) {
+    private static StackPane imageCardView(Card card, Image image, boolean mini) {
         ImageView imageView = new ImageView(image);
         imageView.setFitWidth(mini ? 90 : 120);
         imageView.setFitHeight(mini ? 120 : 160);
@@ -146,7 +149,7 @@ final class GameTableRenderer {
         imageView.setSmooth(true);
 
         StackPane wrapper = new StackPane(imageView);
-        GuiStyles.applyCard(wrapper,card,mini,false,false);
+        GuiStyles.applyCard(wrapper, card, mini, false, false);
         return wrapper;
     }
 
@@ -179,7 +182,7 @@ final class GameTableRenderer {
         return wrapper;
     }
 
-    private static HBox playerHeader(Player player) {
+    private static HBox playerHeader(Player player, boolean onDark) {
         HBox header = new HBox(10);
         header.setAlignment(Pos.CENTER_LEFT);
         Label avatar = new Label(player.getName().substring(0, 1).toUpperCase());
@@ -188,22 +191,61 @@ final class GameTableRenderer {
         avatar.setAlignment(Pos.CENTER);
         GuiStyles.applyAvatar(avatar);
         Label name = new Label(player.getName());
-        GuiStyles.applyPlayerName(name);
+        if (onDark) {
+            GuiStyles.applyOpponentPlayerName(name);
+        } else {
+            GuiStyles.applyPlayerName(name);
+        }
         header.getChildren().addAll(avatar, name);
         return header;
     }
 
-    private static HBox metric(String label, String value) {
+    private static HBox metric(String label, String value, boolean onDark) {
         HBox box = new HBox(8);
         box.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(box, Priority.ALWAYS);
-        GuiStyles.applyMetricBox(box);
+        if (onDark) {
+            GuiStyles.applyOpponentMetricBox(box);
+        } else {
+            GuiStyles.applyMetricBox(box);
+        }
         Label key = new Label(label);
-        GuiStyles.applyMetricKey(key);
+        if (onDark) {
+            GuiStyles.applyOpponentMetricKey(key);
+        } else {
+            GuiStyles.applyMetricKey(key);
+        }
         Label val = new Label(value);
-        GuiStyles.applyMetricValue(val);
+        if (onDark) {
+            GuiStyles.applyOpponentMetricValue(val);
+        } else {
+            GuiStyles.applyMetricValue(val);
+        }
         box.getChildren().addAll(key, val);
         return box;
+    }
+
+    private static VBox opponentPropertySummary(Player player) {
+        VBox summary = new VBox(6);
+        Map<PropertyColor, List<Card>> properties = player.getBoardState().getAllProperties();
+        boolean hasProperties = properties.values().stream().anyMatch(cards -> !cards.isEmpty());
+        if (!hasProperties) {
+            Label empty = new Label("No properties");
+            GuiStyles.applyOpponentEmptyLabel(empty);
+            summary.getChildren().add(empty);
+            return summary;
+        }
+        for (PropertyColor color : PropertyColor.values()) {
+            List<Card> cards = properties.getOrDefault(color, List.of());
+            if (cards.isEmpty()) {
+                continue;
+            }
+            Label colorChip = new Label(color.name().replace('_', ' ')
+                    + "  " + cards.size() + "/" + color.getSetSize());
+            GuiStyles.applyPropertyChip(colorChip, GuiStyles.propertyColor(color));
+            summary.getChildren().add(colorChip);
+        }
+        return summary;
     }
 
     private static HBox metricRow(HBox first, HBox second) {
@@ -216,4 +258,3 @@ final class GameTableRenderer {
         return cards.stream().mapToInt(Card::getMonetaryValue).sum();
     }
 }
-
