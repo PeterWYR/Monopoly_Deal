@@ -194,11 +194,21 @@ public class MonopolyDealFxApplication extends Application {
         return header;
     }
 
-    private VBox buildCurrentPlayerPanel() {
+    private ScrollPane buildCurrentPlayerPanel() {
         currentPlayerPanel = new VBox(14);
         GuiStyles.applyCurrentPlayerPanel(currentPlayerPanel);
+        currentPlayerPanel.setMinWidth(300);
         currentPlayerPanel.setPrefWidth(300);
-        return currentPlayerPanel;
+        currentPlayerPanel.setMaxWidth(300);
+
+        ScrollPane scrollPane = new ScrollPane(currentPlayerPanel);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefWidth(306);
+        scrollPane.setMinWidth(306);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        GuiStyles.applyCurrentPlayerScrollPane(scrollPane);
+        return scrollPane;
     }
 
     private StackPane buildCenterTable() {
@@ -308,7 +318,15 @@ public class MonopolyDealFxApplication extends Application {
         handPane.setPadding(new Insets(10, 0, 0, 0));
         handPane.setMinHeight(180);
 
-        wrapper.getChildren().addAll(handHintLabel, actions, handPane);
+        ScrollPane handScrollPane = new ScrollPane(handPane);
+        handScrollPane.setFitToWidth(true);
+        handScrollPane.setPrefViewportHeight(190);
+        handScrollPane.setMaxHeight(220);
+        handScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        handScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        GuiStyles.applyHandScrollPane(handScrollPane);
+
+        wrapper.getChildren().addAll(handHintLabel, actions, handScrollPane);
         return wrapper;
     }
 

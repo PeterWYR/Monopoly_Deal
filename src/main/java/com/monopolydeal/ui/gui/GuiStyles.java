@@ -98,6 +98,14 @@ final class GuiStyles {
                 -fx-effect: dropshadow(three-pass-box, rgba(20,54,48,0.12), 14, 0, 5, 0);
                 """);
     }
+    static void applyCurrentPlayerScrollPane(ScrollPane scrollPane) {
+        scrollPane.setStyle("""
+                -fx-background: transparent;
+                -fx-background-color: transparent;
+                -fx-padding: 0;
+                """);
+    }
+
 
     static void applyOpponentsPanel(Region panel) {
         panel.setStyle("""
@@ -148,6 +156,14 @@ final class GuiStyles {
                 -fx-padding: 12 24 24 24;
                 """);
     }
+    static void applyHandScrollPane(ScrollPane scrollPane) {
+        scrollPane.setStyle("""
+                -fx-background: transparent;
+                -fx-background-color: transparent;
+                -fx-padding: 0;
+                """);
+    }
+
 
     static void applyHandHint(Label label) {
         label.setStyle("""
