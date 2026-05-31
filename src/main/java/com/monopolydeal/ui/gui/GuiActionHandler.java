@@ -258,7 +258,7 @@ final class GuiActionHandler {
     }
 
     private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
-        return GuiDialogs.choosePaymentCards(payer, title, amountDue);
+        return GuiDialogs.choosePayerPaymentCards(payer, title, amountDue);
     }
 
     private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {

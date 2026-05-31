@@ -38,6 +38,7 @@ final class CardImageResolver {
         CARD_NAME_IMAGES.put(normalize("Bond Street"), "BondStreet.jpg");
         CARD_NAME_IMAGES.put(normalize("Mayfair"), "MayFair.jpg");
         CARD_NAME_IMAGES.put(normalize("Marylebone Station"), "MaryleboneStation.jpg");
+        CARD_NAME_IMAGES.put(normalize("Wild Rent"), "Rent.jpg");
 
         MONEY_IMAGES.put(1, "While1M.jpg");
         MONEY_IMAGES.put(2, "Pink2M.jpg");
@@ -57,12 +58,12 @@ final class CardImageResolver {
         ACTION_IMAGES.put(ActionType.HOUSE, "ActionHouse.jpg");
         ACTION_IMAGES.put(ActionType.HOTEL, "Hotel.jpg");
 
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.BROWN, "TheAngel.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.LIGHT_BLUE, "Northumb'd Avenue.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.PINK, "MarlboroughStreet.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.ORANGE, "Piccadilly.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.RED, "RedYellow.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.YELLOW, "YellowRed.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.BROWN, "WhiteChapelRoad.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.LIGHT_BLUE, "TheAngel.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.PINK, "Northumb'd Avenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.ORANGE, "MarlboroughStreet.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.RED, "TraflagarSquare.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.YELLOW, "Piccadilly.jpg");
         PROPERTY_COLOR_IMAGES.put(PropertyColor.GREEN, "BondStreet.jpg");
         PROPERTY_COLOR_IMAGES.put(PropertyColor.DARK_BLUE, "MayFair.jpg");
         PROPERTY_COLOR_IMAGES.put(PropertyColor.RAILROAD, "MaryleboneStation.jpg");
@@ -80,7 +81,7 @@ final class CardImageResolver {
         return Optional.ofNullable(load(fileName));
     }
 
-    private static String fileNameFor(Card card) {
+    static String fileNameFor(Card card) {
         String nameMatch = CARD_NAME_IMAGES.get(normalize(card.getName()));
         if (nameMatch != null) {
             return nameMatch;

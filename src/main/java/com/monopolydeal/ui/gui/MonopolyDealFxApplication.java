@@ -44,6 +44,9 @@ public class MonopolyDealFxApplication extends Application {
     private Label turnLabel;
     private Label actionsLabel;
     private Label handHintLabel;
+    private StackPane victoryBroadcast;
+    private Label victoryTitle;
+    private Label victorySubtitle;
     private Button drawButton;
     private Button bankButton;
     private Button propertyButton;
@@ -223,8 +226,26 @@ public class MonopolyDealFxApplication extends Application {
 
         StackPane table = new StackPane();
         GuiStyles.applyTableBackdrop(table);
-        table.getChildren().addAll(buildFeltTableLayer(), buildTableMarkers(), scrollPane);
+        table.getChildren().addAll(buildFeltTableLayer(), buildTableMarkers(), scrollPane, buildVictoryBroadcast());
         return table;
+    }
+
+    private StackPane buildVictoryBroadcast() {
+        victoryTitle = new Label();
+        victorySubtitle = new Label("Completed three full property sets");
+        GuiStyles.applyVictoryTitle(victoryTitle);
+        GuiStyles.applyVictorySubtitle(victorySubtitle);
+
+        VBox content = new VBox(5, victoryTitle, victorySubtitle);
+        content.setAlignment(Pos.CENTER);
+
+        victoryBroadcast = new StackPane(content);
+        victoryBroadcast.setMouseTransparent(true);
+        victoryBroadcast.setVisible(false);
+        victoryBroadcast.setManaged(false);
+        GuiStyles.applyVictoryBroadcast(victoryBroadcast);
+        StackPane.setAlignment(victoryBroadcast, Pos.CENTER);
+        return victoryBroadcast;
     }
 
     private Pane buildFeltTableLayer() {
@@ -352,10 +373,23 @@ public class MonopolyDealFxApplication extends Application {
         GameTableRenderer.renderOpponents(opponentsPanel, game);
         renderHand(displayPlayer);
         updateControlAvailability(game);
+        updateVictoryBroadcast(game);
         if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
             winnerAnnounced = true;
             log(game.getWinner().getName() + " won the game.");
             GuiDialogs.showWinner(game.getWinner().getName());
+        }
+    }
+
+    private void updateVictoryBroadcast(Game game) {
+        if (victoryBroadcast == null) {
+            return;
+        }
+        boolean hasWinner = game.getGameState() == GameState.FINISHED && game.getWinner() != null;
+        victoryBroadcast.setVisible(hasWinner);
+        victoryBroadcast.setManaged(hasWinner);
+        if (hasWinner) {
+            victoryTitle.setText(game.getWinner().getName() + " wins!");
         }
     }
 

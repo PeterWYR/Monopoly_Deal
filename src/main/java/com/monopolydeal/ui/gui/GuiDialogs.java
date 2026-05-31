@@ -119,16 +119,31 @@ final class GuiDialogs {
     }
 
     static List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
+        return choosePaymentCards(payer, title, amountDue, false);
+    }
+
+    static List<Card> choosePayerPaymentCards(Player payer, String title, int amountDue) {
+        return choosePaymentCards(payer, title, amountDue, true);
+    }
+
+    private static List<Card> choosePaymentCards(Player payer, String title, int amountDue, boolean payerChooses) {
         List<Card> available = tableCards(payer);
         if (available.isEmpty()) {
             return List.of();
         }
         int requiredAmount = Math.min(amountDue, available.stream().mapToInt(Card::getMonetaryValue).sum());
 
+        if (payerChooses) {
+            showPaymentTurnPrompt(payer, amountDue, requiredAmount);
+        }
+
         Dialog<List<Card>> dialog = new Dialog<>();
         applyDialogStyle(dialog);
-        dialog.setTitle("Choose Payment");
-        dialog.setHeaderText(title);
+        dialog.setTitle(payerChooses ? payer.getName() + " Chooses Payment" : "Choose Payment");
+        dialog.setHeaderText(payerChooses ? payer.getName() + ", choose cards to pay" : title);
+        if (payerChooses) {
+            dialog.setContentText(title);
+        }
         ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
 
@@ -172,6 +187,17 @@ final class GuiDialogs {
         });
         Optional<List<Card>> result = dialog.showAndWait();
         return result.orElseThrow(() -> new IllegalArgumentException("No payment selected."));
+    }
+
+    private static void showPaymentTurnPrompt(Player payer, int amountDue, int requiredAmount) {
+        Alert prompt = new Alert(Alert.AlertType.INFORMATION);
+        applyDialogStyle(prompt);
+        prompt.setTitle("Payment Choice");
+        prompt.setHeaderText(payer.getName() + " chooses the payment");
+        prompt.setContentText("Pass control to " + payer.getName()
+                + ". They owe " + amountDue + "M and must select at least "
+                + requiredAmount + "M from their table.");
+        prompt.showAndWait();
     }
 
     private static void addPaymentGroup(VBox content, List<CheckBox> boxes, String title, List<? extends Card> cards) {
