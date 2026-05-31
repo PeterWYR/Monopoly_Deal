@@ -47,11 +47,15 @@ final class CardImageResolver {
         MONEY_IMAGES.put(10, "Orange10M.jpg");
 
         ACTION_IMAGES.put(ActionType.PASS_GO, "PassGo.jpg");
+        ACTION_IMAGES.put(ActionType.BIRTHDAY, "Birthday.jpg");
+        ACTION_IMAGES.put(ActionType.DEAL_BREAKER, "DealBreaker.jpg");
+        ACTION_IMAGES.put(ActionType.FORCED_DEAL, "ForcedDeal.jpg");
+        ACTION_IMAGES.put(ActionType.JUST_SAY_NO, "JustSayNo.jpg");
         ACTION_IMAGES.put(ActionType.SLY_DEAL, "SlyDeal.jpg");
         ACTION_IMAGES.put(ActionType.DEBT_COLLECTOR, "DebtCollector.jpg");
         ACTION_IMAGES.put(ActionType.DOUBLE_RENT, "DoubleTheRent.jpg");
         ACTION_IMAGES.put(ActionType.HOUSE, "ActionHouse.jpg");
-        ACTION_IMAGES.put(ActionType.HOTEL, "ActionHouse.jpg");
+        ACTION_IMAGES.put(ActionType.HOTEL, "Hotel.jpg");
 
         PROPERTY_COLOR_IMAGES.put(PropertyColor.BROWN, "TheAngel.jpg");
         PROPERTY_COLOR_IMAGES.put(PropertyColor.LIGHT_BLUE, "Northumb'd Avenue.jpg");
