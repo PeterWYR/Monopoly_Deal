@@ -9,7 +9,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.shape.Ellipse;
 
 final class GuiStyles {
     private static final String FONT_STACK =
@@ -118,20 +117,16 @@ label.setStyle("""
         """);
 }
 
-static void applyCurrentPlayerPanel(Region panel) {
-panel.setStyle("""
-        -fx-background-color:
-        linear-gradient(to bottom, #ffffff, #f7f4eb);
-        -fx-border-color: rgba(255,206,118,0.7) rgba(0,0,0,0.10) rgba(0,0,0,0.08) #c4302b;
-        -fx-border-width: 1 1 1 5;
-        -fx-padding: 24;
-        -fx-effect:
-        dropshadow(gaussian, rgba(8,28,22,0.40), 22, 0, 6, 0),
-                innershadow(gaussian, rgba(255,255,255,0.7), 6, 0, 0, 1);
+    static void applyBoardArea(Region area) {
+        area.setStyle("""
+        
+                radial-gradient(center 50% 0%, radius 80%, rgba(255,239,196,0.06), transparent),
+                            linear-gradient(to bottom, rgba(6,22,18,0.55), rgba(4,16,12,0.45));
+                        -fx-padding: 18 22 18 22;
         """);
 }
 
-static void applyCurrentPlayerScrollPane(ScrollPane scrollPane) {
+    static void applyBoardScrollPane(ScrollPane scrollPane) {
 scrollPane.setStyle("""
                 -fx-background: transparent;
         -fx-background-color: transparent;
@@ -139,27 +134,199 @@ scrollPane.setStyle("""
         """);
 }
 
-static void applyOpponentsPanel(Region panel) {
-panel.setStyle("""
-                -fx-background-color: transparent;
-        -fx-padding: 22 34 0 34;
+    static void applyPlayerBlock(Region block, boolean self, boolean active) {
+        String borderColor = active
+                ? "rgba(255,213,74,0.85)"
+                : self ? "rgba(255,217,140,0.45)" : "rgba(255,217,140,0.18)";
+        String borderWidth = active ? "2.5" : "1.2";
+        String background = self
+                ? "linear-gradient(to bottom, rgba(18,52,42,0.96), rgba(10,32,26,0.92))"
+                : "linear-gradient(to bottom, rgba(10,34,28,0.88), rgba(5,20,16,0.82))";
+        String glow = active
+                ? "dropshadow(gaussian, rgba(255,213,74,0.40), 22, 0, 0, 0),"
+                + " dropshadow(gaussian, rgba(0,0,0,0.55), 22, 0, 0, 9)"
+                : "dropshadow(gaussian, rgba(0,0,0,0.50), 18, 0, 0, 8),"
+                + " innershadow(gaussian, rgba(255,230,170,0.10), 12, 0, 0, 1)";
+        block.setStyle("""
+                -fx-background-color: %s;
+                -fx-background-radius: 14;
+                -fx-border-radius: 14;
+                -fx-border-color: %s;
+                -fx-border-width: %s;
+                -fx-padding: 16 18;
+                -fx-effect: %s;
+                """.formatted(background, borderColor, borderWidth, glow));
+    }
+
+    static void applyDenominationChip(Region chip, boolean hasCount) {
+        String bg = hasCount
+                ? "linear-gradient(to bottom, #fff4d0, #f3c969 60%, #d99f2e)"
+                : "linear-gradient(to bottom, rgba(255,244,214,0.10), rgba(255,244,214,0.04))";
+        String borderColor = hasCount ? "rgba(120,72,16,0.55)" : "rgba(255,217,140,0.18)";
+        chip.setStyle("""
+                -fx-background-color: %s;
+                -fx-background-radius: 999;
+                -fx-border-radius: 999;
+                -fx-border-color: %s;
+                -fx-border-width: 1.2;
+                -fx-min-width: 50;
+                -fx-min-height: 50;
+                -fx-max-width: 50;
+                -fx-max-height: 50;
+                -fx-alignment: center;
+                -fx-effect: %s;
+                """.formatted(
+                bg,
+                borderColor,
+                hasCount
+                        ? "dropshadow(gaussian, rgba(0,0,0,0.40), 6, 0, 0, 2), innershadow(gaussian, rgba(255,255,255,0.40), 3, 0, 0, 1)"
+                        : "none"));
+    }
+
+    static void applyDenominationFace(Label label, boolean hasCount) {
+        label.setStyle("""
+                -fx-font-size: 11;
+                -fx-font-weight: 900;
+                -fx-text-fill: %s;
+                """.formatted(hasCount ? "#3a2407" : "rgba(255,244,214,0.45)"));
+    }
+
+    static void applyDenominationCount(Label label, boolean hasCount) {
+        label.setStyle("""
+                -fx-font-size: 14;
+                -fx-font-weight: 900;
+                -fx-text-fill: %s;
+                """.formatted(hasCount ? "#1d1106" : "rgba(255,244,214,0.40)"));
+    }
+
+    static void applyHandCountPill(Label label) {
+        label.setStyle("""
+                -fx-padding: 5 12;
+                -fx-background-radius: 999;
+                -fx-border-radius: 999;
+                -fx-background-color:
+                    linear-gradient(to bottom, rgba(255,244,214,0.96), rgba(244,224,170,0.88));
+                -fx-border-color: rgba(120,72,16,0.40);
+                -fx-text-fill: #2a1808;
+                -fx-font-size: 12;
+                -fx-font-weight: 900;
         """);
 }
 
-static void applyOpponentCard(Region card) {
-card.setStyle("""
+    static void applyBankTotal(Label label) {
+        label.setStyle("""
+                -fx-font-size: 26;
+                -fx-font-weight: 900;
+                -fx-text-fill: #fff4d6;
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 4, 0, 0, 1);
+                """);
+    }
+
+    static void applyBankIcon(Label label) {
+        label.setStyle("""
+                -fx-font-size: 22;
+                """);
+    }
+
+    static void applySidebar(Region sidebar) {
+        sidebar.setStyle("""
                 -fx-background-color:
-        linear-gradient(to bottom, rgba(10,42,32,0.92), rgba(5,22,18,0.84));
-        -fx-background-radius: 12;
-        -fx-border-radius: 12;
-        -fx-border-color: rgba(255,217,140,0.40);
-        -fx-border-width: 1;
-        -fx-effect:
-        dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0, 0, 10),
-                innershadow(gaussian, rgba(255,230,170,0.14), 14, 0, 0, 1);
-        -fx-padding: 16;
-        """);
+                    linear-gradient(to bottom, rgba(8,28,22,0.96), rgba(4,16,12,0.92));
+                -fx-border-color: transparent rgba(255,217,140,0.22) transparent transparent;
+                -fx-border-width: 0 1 0 0;
+                -fx-padding: 22 18;
+                """);
+    }
+
+    static void applySidebarHeading(Label label) {
+        label.setStyle("""
+                -fx-font-size: 11;
+                -fx-font-weight: 900;
+                -fx-text-fill: rgba(255,217,140,0.72);
+                -fx-padding: 0 0 4 0;
+                """);
+    }
+
+    static void applyDeckCounter(Region region) {
+        region.setStyle("""
+                -fx-background-color:
+                    linear-gradient(to bottom, #c92e2f, #8a1f1c);
+                -fx-background-radius: 10;
+                -fx-border-radius: 10;
+                -fx-border-color: rgba(255,255,255,0.18);
+                -fx-min-width: 72;
+                -fx-min-height: 92;
+                -fx-alignment: center;
+                -fx-effect:
+                    dropshadow(gaussian, rgba(0,0,0,0.55), 10, 0, 0, 4),
+                    innershadow(gaussian, rgba(255,255,255,0.20), 3, 0, 0, 1);
+                """);
+    }
+
+    static void applyDiscardCounter(Region region) {
+        region.setStyle("""
+                -fx-background-color:
+                    linear-gradient(to bottom, rgba(255,244,214,0.16), rgba(255,244,214,0.06));
+                -fx-background-radius: 10;
+                -fx-border-radius: 10;
+                -fx-border-color: rgba(255,217,140,0.32);
+                -fx-border-width: 1.5;
+                -fx-border-style: dashed;
+                -fx-min-width: 72;
+                -fx-min-height: 92;
+                -fx-alignment: center;
+                """);
+    }
+
+    static void applyCounterValue(Label label) {
+        label.setStyle("""
+                -fx-font-size: 26;
+                -fx-font-weight: 900;
+                -fx-text-fill: #fff4d6;
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 4, 0, 0, 1);
+                """);
+    }
+
+    static void applyCounterLabel(Label label) {
+        label.setStyle("""
+                -fx-font-size: 10;
+                -fx-font-weight: 900;
+                -fx-text-fill: rgba(255,244,214,0.74);
+                -fx-padding: 4 0 0 0;
+                """)
+    ;
 }
+
+    static void applyTurnBadge(Region region, boolean myTurn) {
+        String bg = myTurn
+                ? "linear-gradient(to bottom, #ffe082, #d99a2e)"
+                : "linear-gradient(to bottom, rgba(255,244,214,0.14), rgba(255,244,214,0.06))";
+        String text = myTurn ? "#1b3a26" : "#fff4d6";
+        String border = myTurn ? "rgba(120,72,16,0.55)" : "rgba(255,217,140,0.28)";
+        region.setStyle("""
+                -fx-background-color: %s;
+                -fx-background-radius: 12;
+                -fx-border-radius: 12;
+                -fx-border-color: %s;
+                -fx-border-width: 1.4;
+                -fx-padding: 12 14;
+                -fx-effect: %s;
+                """.formatted(
+                bg, border,
+                myTurn
+                        ? "dropshadow(gaussian, rgba(217,154,46,0.55), 16, 0, 0, 5)"
+                        : "none"));
+        region.getProperties().put("turnBadgeTextFill", text);
+    }
+
+    static void applyTurnBadgeText(Label label, boolean primary, boolean myTurn) {
+        String color = myTurn ? "#1b3a26" : (primary ? "#fff4d6" : "rgba(255,244,214,0.72)");
+        label.setStyle("""
+                -fx-text-fill: %s;
+                -fx-font-size: %s;
+                -fx-font-weight: 900;
+                """.formatted(color, primary ? "16" : "11"));
+    }
 
 static void applyEventPanel(Region panel) {
 panel.setStyle("""
@@ -219,90 +386,6 @@ label.setStyle("""
         """);
 }
 
-static void applyTableBackdrop(StackPane table) {
-table.setStyle("""
-                -fx-background-color:
-        radial-gradient(center 50% 52%, radius 75%, rgba(70,160,100,0.45), transparent),
-                radial-gradient(center 50% 38%, radius 38%, rgba(255,255,255,0.10), transparent),
-                linear-gradient(to bottom right, #04120e, #0b3a2c 48%, #04130f);
-        """);
-}
-
-static void applyTableScrollPane(ScrollPane scrollPane) {
-scrollPane.setStyle("""
-                -fx-background: transparent;
-        -fx-background-color: transparent;
-        -fx-padding: 0;
-        """);
-}
-
-static void applyTableRail(Ellipse rail) {
-rail.setStyle("""
-                -fx-fill:
-        radial-gradient(center 48% 40%, radius 70%, #b9783b, #6b3820 56%, #200d07 86%);
-        -fx-stroke: rgba(255,228,170,0.42);
-        -fx-stroke-width: 3;
-        -fx-effect:
-        dropshadow(gaussian, rgba(0,0,0,0.7), 38, 0, 0, 16),
-                innershadow(gaussian, rgba(255,210,140,0.22), 14, 0, 0, 2);
-        """);
-}
-
-static void applyTableFelt(Ellipse felt) {
-felt.setStyle("""
-                -fx-fill:
-        radial-gradient(center 42% 34%, radius 70%, #45b574, #167a4a 55%, #073d28);
-        -fx-stroke: rgba(8,30,22,0.85);
-        -fx-stroke-width: 10;
-        -fx-effect:
-        innershadow(gaussian, rgba(0,0,0,0.55), 28, 0, 0, 6),
-                dropshadow(gaussian, rgba(60,180,108,0.22), 24, 0, 0, 0);
-        """);
-}
-
-static void applyTableHighlight(Ellipse highlight) {
-highlight.setStyle("""
-        -fx-fill: rgba(255,255,255,0.09);
-        """);
-}
-
-static void applyTableMarkers(HBox markers) {
-markers.setStyle("-fx-padding: 120 0 0 0;");
-}
-
-static void applyTableMarker(Region marker) {
-marker.setStyle("""
-                -fx-min-width: 118;
-        -fx-min-height: 164;
-        -fx-background-color:
-        linear-gradient(to bottom, rgba(8,32,24,0.42), rgba(4,18,14,0.18));
-        -fx-background-radius: 12;
-        -fx-border-radius: 12;
-        -fx-border-color: rgba(255,225,160,0.50);
-        -fx-border-width: 2;
-        -fx-effect:
-        innershadow(gaussian, rgba(0,0,0,0.40), 16, 0, 0, 4),
-                dropshadow(gaussian, rgba(0,0,0,0.30), 14, 0, 0, 5);
-        """);
-}
-
-static void applyTableMarkerTitle(Label label) {
-label.setStyle("""
-                -fx-font-size: 13;
-        -fx-font-weight: 900;
-        -fx-text-fill: rgba(255,244,214,0.92);
-        -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 4, 0, 0, 1);
-        """);
-}
-
-static void applyTableMarkerSubtitle(Label label) {
-label.setStyle("""
-                -fx-font-size: 10;
-        -fx-font-weight: 800;
-        -fx-text-fill: rgba(255,244,214,0.60);
-        """);
-}
-
 static void applyVictoryBroadcast(Region broadcast) {
 broadcast.setStyle("""
                 -fx-padding: 20 32;
@@ -348,7 +431,7 @@ static void applyPrimaryButton(Button button) {
                 -fx-effect:
                     dropshadow(gaussian, rgba(190,30,40,0.55), 14, 0, 0, 5),
                     innershadow(gaussian, rgba(255,255,255,0.30), 4, 0, 0, 1);
-                """;
+               """;
         String hover = """
                -fx-cursor: hand;
                 -fx-background-radius: 10;
@@ -744,8 +827,8 @@ String base = """
         -fx-effect: %s;
         -fx-background-color: %s;
         """.formatted(
-mini ? "90" : "120",
-mini ? "120" : "160",
+mini ? "62" : "120",
+mini ? "82" : "160",
          selected ? "3" : "1.2",
          selected ? "#ffd54a" : "rgba(0,0,0,0.18)",
 selected

@@ -15,16 +15,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.effect.GaussianBlur;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Ellipse;
 import javafx.stage.Stage;
 
 import java.util.Objects;
@@ -38,8 +35,12 @@ public class MonopolyDealFxApplication extends Application {
     private BorderPane root;
     private VBox eventLog;
     private FlowPane handPane;
-    private VBox currentPlayerPanel;
-    private FlowPane opponentsPanel;
+    private VBox playerBlocksPanel;
+    private Label deckCountLabel;
+    private Label discardCountLabel;
+    private Label turnPlayerLabel;
+    private Label turnPhaseLabel;
+    private VBox turnBadge;
     private Label statusLabel;
     private Label turnLabel;
     private Label actionsLabel;
@@ -165,8 +166,8 @@ public class MonopolyDealFxApplication extends Application {
 
     private void showGameTable() {
         root.setTop(buildHeader());
-        root.setLeft(buildCurrentPlayerPanel());
-        root.setCenter(buildCenterTable());
+        root.setLeft(buildSidebar());
+        root.setCenter(buildBoardArea());
         root.setRight(buildEventPanel());
         root.setBottom(buildHandPanel());
         refresh();
@@ -197,37 +198,63 @@ public class MonopolyDealFxApplication extends Application {
         return header;
     }
 
-    private ScrollPane buildCurrentPlayerPanel() {
-        currentPlayerPanel = new VBox(14);
-        GuiStyles.applyCurrentPlayerPanel(currentPlayerPanel);
-        currentPlayerPanel.setMinWidth(300);
-        currentPlayerPanel.setPrefWidth(300);
-        currentPlayerPanel.setMaxWidth(300);
+    private VBox buildSidebar() {
+        VBox sidebar = new VBox(16);
+        GuiStyles.applySidebar(sidebar);
+        sidebar.setMinWidth(220);
+        sidebar.setPrefWidth(220);
+        sidebar.setMaxWidth(240);
 
-        ScrollPane scrollPane = new ScrollPane(currentPlayerPanel);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPrefWidth(306);
-        scrollPane.setMinWidth(306);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        GuiStyles.applyCurrentPlayerScrollPane(scrollPane);
-        return scrollPane;
+        Label gameTitle = new Label("Monopoly Deal");
+        GuiStyles.applySidebarHeading(gameTitle);
+
+        deckCountLabel = new Label("0");
+        GuiStyles.applyCounterValue(deckCountLabel);
+        VBox deckCounter = new VBox(0, deckCountLabel, counterCaption("DECK"));
+        deckCounter.setAlignment(Pos.CENTER);
+        GuiStyles.applyDeckCounter(deckCounter);
+
+        discardCountLabel = new Label("0");
+        GuiStyles.applyCounterValue(discardCountLabel);
+        VBox discardCounter = new VBox(0, discardCountLabel, counterCaption("DISCARD"));
+        discardCounter.setAlignment(Pos.CENTER);
+        GuiStyles.applyDiscardCounter(discardCounter);
+
+        HBox countersRow = new HBox(12, deckCounter, discardCounter);
+        countersRow.setAlignment(Pos.CENTER_LEFT);
+
+        turnPlayerLabel = new Label();
+        GuiStyles.applyTurnBadgeText(turnPlayerLabel, true, false);
+        turnPhaseLabel = new Label();
+        GuiStyles.applyTurnBadgeText(turnPhaseLabel, false, false);
+        turnBadge = new VBox(4, turnPlayerLabel, turnPhaseLabel);
+        turnBadge.setAlignment(Pos.CENTER_LEFT);
+        GuiStyles.applyTurnBadge(turnBadge, false);
+
+        sidebar.getChildren().addAll(gameTitle, countersRow, turnBadge);
+        return sidebar;
     }
 
-    private StackPane buildCenterTable() {
-        opponentsPanel = new FlowPane(14, 14);
-        GuiStyles.applyOpponentsPanel(opponentsPanel);
+    private Label counterCaption(String text) {
+        Label label = new Label(text);
+        GuiStyles.applyCounterLabel(label);
+        return label;
+    }
 
-        ScrollPane scrollPane = new ScrollPane(opponentsPanel);
+    private StackPane buildBoardArea() {
+        playerBlocksPanel = new VBox(14);
+        playerBlocksPanel.setPadding(new Insets(0));
+
+        ScrollPane scrollPane = new ScrollPane(playerBlocksPanel);
         scrollPane.setFitToWidth(true);
-        scrollPane.setMaxHeight(250);
-        GuiStyles.applyTableScrollPane(scrollPane);
-        StackPane.setAlignment(scrollPane, Pos.TOP_CENTER);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        GuiStyles.applyBoardScrollPane(scrollPane);
 
-        StackPane table = new StackPane();
-        GuiStyles.applyTableBackdrop(table);
-        table.getChildren().addAll(buildFeltTableLayer(), buildTableMarkers(), scrollPane, buildVictoryBroadcast());
-        return table;
+        StackPane board = new StackPane(scrollPane, buildVictoryBroadcast());
+        GuiStyles.applyBoardArea(board);
+        StackPane.setAlignment(scrollPane, Pos.TOP_CENTER);
+        return board;
     }
 
     private StackPane buildVictoryBroadcast() {
@@ -246,57 +273,6 @@ public class MonopolyDealFxApplication extends Application {
         GuiStyles.applyVictoryBroadcast(victoryBroadcast);
         StackPane.setAlignment(victoryBroadcast, Pos.CENTER);
         return victoryBroadcast;
-    }
-
-    private Pane buildFeltTableLayer() {
-        Pane layer = new Pane();
-        layer.setMouseTransparent(true);
-
-        Ellipse rail = new Ellipse();
-        rail.centerXProperty().bind(layer.widthProperty().divide(2));
-        rail.centerYProperty().bind(layer.heightProperty().divide(2));
-        rail.radiusXProperty().bind(layer.widthProperty().multiply(0.47));
-        rail.radiusYProperty().bind(layer.heightProperty().multiply(0.40));
-        GuiStyles.applyTableRail(rail);
-
-        Ellipse felt = new Ellipse();
-        felt.centerXProperty().bind(layer.widthProperty().divide(2));
-        felt.centerYProperty().bind(layer.heightProperty().divide(2));
-        felt.radiusXProperty().bind(layer.widthProperty().multiply(0.40));
-        felt.radiusYProperty().bind(layer.heightProperty().multiply(0.33));
-        GuiStyles.applyTableFelt(felt);
-
-        Ellipse highlight = new Ellipse();
-        highlight.centerXProperty().bind(layer.widthProperty().multiply(0.42));
-        highlight.centerYProperty().bind(layer.heightProperty().multiply(0.38));
-        highlight.radiusXProperty().bind(layer.widthProperty().multiply(0.22));
-        highlight.radiusYProperty().bind(layer.heightProperty().multiply(0.12));
-        highlight.setEffect(new GaussianBlur(28));
-        GuiStyles.applyTableHighlight(highlight);
-
-        layer.getChildren().addAll(rail, felt, highlight);
-        return layer;
-    }
-
-    private HBox buildTableMarkers() {
-        HBox markers = new HBox(22,
-                tableMarker("DECK", "Draw pile"),
-                tableMarker("DISCARD", "Played cards"));
-        markers.setAlignment(Pos.CENTER);
-        markers.setMouseTransparent(true);
-        GuiStyles.applyTableMarkers(markers);
-        return markers;
-    }
-
-    private VBox tableMarker(String title, String subtitle) {
-        Label titleLabel = new Label(title);
-        GuiStyles.applyTableMarkerTitle(titleLabel);
-        Label subtitleLabel = new Label(subtitle);
-        GuiStyles.applyTableMarkerSubtitle(subtitleLabel);
-        VBox marker = new VBox(4, titleLabel, subtitleLabel);
-        marker.setAlignment(Pos.CENTER);
-        GuiStyles.applyTableMarker(marker);
-        return marker;
     }
 
     private VBox buildEventPanel() {
@@ -369,8 +345,8 @@ public class MonopolyDealFxApplication extends Application {
         handHintLabel.setText(handHint(game));
 
         Player displayPlayer = displayPlayer(game);
-        GameTableRenderer.renderCurrentPlayer(currentPlayerPanel, displayPlayer);
-        GameTableRenderer.renderOpponents(opponentsPanel, game);
+        GameTableRenderer.renderPlayerBlocks(playerBlocksPanel, game, displayPlayer);
+        updateSidebar(game);
         renderHand(displayPlayer);
         updateControlAvailability(game);
         updateVictoryBroadcast(game);
@@ -378,6 +354,24 @@ public class MonopolyDealFxApplication extends Application {
             winnerAnnounced = true;
             log(game.getWinner().getName() + " won the game.");
             GuiDialogs.showWinner(game.getWinner().getName());
+        }
+    }
+
+    private void updateSidebar(Game game) {
+        if (deckCountLabel != null) {
+            deckCountLabel.setText(String.valueOf(game.getDeck().size()));
+        }
+        if (discardCountLabel != null) {
+            discardCountLabel.setText(String.valueOf(game.getDiscardPile().size()));
+        }
+        if (turnBadge != null) {
+            boolean myTurn = isMyTurn();
+            GuiStyles.applyTurnBadge(turnBadge, myTurn);
+            turnPlayerLabel.setText(game.getCurrentPlayer().getName());
+            turnPhaseLabel.setText(game.getTurnState().name()
+                    + "   Actions " + game.getActionsPlayedThisTurn() + "/3");
+            GuiStyles.applyTurnBadgeText(turnPlayerLabel, true, myTurn);
+            GuiStyles.applyTurnBadgeText(turnPhaseLabel, false, myTurn);
         }
     }
 
