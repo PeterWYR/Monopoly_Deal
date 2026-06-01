@@ -8,6 +8,8 @@ import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.CardType;
 import com.monopolydeal.domain.value.PropertyColor;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -19,6 +21,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -251,6 +254,117 @@ final class GuiDialogs {
         return Optional.of(chooseCard("Choose Just Say No", justSayNoCards));
     }
 
+    static List<Card> showNetworkPaymentDialog(Player localPlayer, int amountDue,
+                                               int timeoutSeconds, String description) {
+        List<Card> available = tableCards(localPlayer);
+        if (available.isEmpty()) {
+            return List.of();
+        }
+        int requiredAmount = Math.min(amountDue, available.stream().mapToInt(Card::getMonetaryValue).sum());
+
+        Dialog<List<Card>> dialog = new Dialog<>();
+        applyDialogStyle(dialog);
+        dialog.setTitle("Payment Request");
+        dialog.setHeaderText("You owe " + amountDue + "M — choose cards to pay");
+        dialog.setContentText(description);
+        ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
+
+        VBox content = new VBox(10);
+        content.setPadding(new Insets(8));
+        Label summary = new Label();
+        summary.setStyle("-fx-font-weight: 900; -fx-text-fill: #14352f;");
+        content.getChildren().add(summary);
+
+        Label timerLabel = new Label();
+        timerLabel.setStyle("-fx-font-size: 13; -fx-text-fill: #c92e2f;");
+        content.getChildren().add(timerLabel);
+
+        List<CheckBox> boxes = new ArrayList<>();
+        addPaymentGroup(content, boxes, "Bank", localPlayer.getBank());
+        addPaymentGroup(content, boxes, "Properties", localPlayer.getBoardState().getAllProperties().values().stream()
+                .flatMap(List::stream)
+                .toList());
+        addPaymentGroup(content, boxes, "Buildings", localPlayer.getBoardState().getAllImprovements().values().stream()
+                .flatMap(List::stream)
+                .toList());
+
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPrefViewportHeight(Math.min(320, 44 + available.size() * 34));
+        dialog.getDialogPane().setContent(scrollPane);
+
+        Button confirmButton = (Button) dialog.getDialogPane().lookupButton(confirm);
+        Runnable updateSummary = () -> {
+            int selectedTotal = selectedPaymentTotal(boxes);
+            summary.setText("Due " + amountDue + "M   Required " + requiredAmount + "M   Selected " + selectedTotal + "M");
+            summary.setStyle("-fx-font-weight: 900; -fx-text-fill: "
+                    + (selectedTotal >= requiredAmount ? "#237a50;" : "#c92e2f;"));
+            confirmButton.setDisable(requiredAmount > 0 && selectedTotal < requiredAmount);
+        };
+        boxes.forEach(box -> box.selectedProperty().addListener((o, oldV, newV) -> updateSummary.run()));
+        updateSummary.run();
+
+        int[] remaining = {timeoutSeconds};
+        Timeline timer = new Timeline(
+                new KeyFrame(Duration.seconds(1), e -> {
+                    remaining[0]--;
+                    if (remaining[0] <= 0) {
+                        dialog.close();
+                    } else {
+                        timerLabel.setText("Time remaining: " + remaining[0] + "s");
+                    }
+                })
+        );
+        timer.setCycleCount(timeoutSeconds);
+        timer.play();
+
+        dialog.setResultConverter(button -> {
+            if (button != confirm) {
+                return null;
+            }
+            return boxes.stream()
+                    .filter(CheckBox::isSelected)
+                    .map(box -> (Card) box.getUserData())
+                    .toList();
+        });
+
+        Optional<List<Card>> result = dialog.showAndWait();
+        timer.stop();
+        return result.orElse(List.of());
+    }
+
+    static boolean showNetworkReactionDialog(String actorName, String actionType,
+                                             String description, int timeoutSeconds) {
+        ButtonType useButton = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
+        ButtonType declineButton = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        applyDialogStyle(alert);
+        alert.setTitle("React to " + actionType);
+        alert.setHeaderText(actorName + ": " + description);
+        alert.getButtonTypes().setAll(useButton, declineButton);
+
+        int[] remaining = {timeoutSeconds};
+        Timeline timer = new Timeline(
+                new KeyFrame(Duration.seconds(1), e -> {
+                    remaining[0]--;
+                    if (remaining[0] <= 0) {
+                        alert.close();
+                    } else {
+                        alert.setContentText("Use a Just Say No card to cancel this action? ("
+                                + remaining[0] + " seconds remaining)");
+                    }
+                })
+        );
+        timer.setCycleCount(timeoutSeconds);
+        timer.play();
+
+        boolean userChoseUse = alert.showAndWait().orElse(declineButton) == useButton;
+        timer.stop();
+        return userChoseUse;
+    }
+
     static void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         applyDialogStyle(alert);
@@ -289,20 +403,9 @@ final class GuiDialogs {
         return cards;
     }
 
-    static String cardLabel(Card card) {
-        List<String> details = new ArrayList<>();
-        details.add(card.getType().name().replace('_', ' '));
-        if (card instanceof PropertyCard propertyCard) {
-            details.add(readableColor(propertyCard.getPropertyColor()));
-        } else if (card instanceof WildCard wildCard) {
-            details.add(wildCard.getSupportedColors().stream()
-                    .sorted(Comparator.comparing(Enum::name))
-                    .map(GuiDialogs::readableColor)
-                    .reduce((first, second) -> first + "/" + second)
-                    .orElseThrow());
-        }
-        details.add(card.getMonetaryValue() + "M");
-        return card.getName() + " (" + String.join(", ", details) + ")";
+    private static String cardLabel(Card card) {
+        return card.getName() + " (" + card.getType().name().replace('_', ' ')
+                + ", " + card.getMonetaryValue() + "M)";
     }
 
     private static boolean isPropertyLike(Card card) {

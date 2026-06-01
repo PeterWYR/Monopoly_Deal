@@ -7,12 +7,15 @@ import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.PropertyColor;
 import com.monopolydeal.network.protocol.ActionRequestPayload;
+import com.monopolydeal.network.protocol.GameEventPayload;
 import com.monopolydeal.network.protocol.GameOverPayload;
 import com.monopolydeal.network.protocol.GameStatePayload;
 import com.monopolydeal.network.protocol.JoinGamePayload;
 import com.monopolydeal.network.protocol.LobbyUpdatePayload;
 import com.monopolydeal.network.protocol.Message;
 import com.monopolydeal.network.protocol.MessageType;
+import com.monopolydeal.network.protocol.PaymentRequestPayload;
+import com.monopolydeal.network.protocol.PaymentResponsePayload;
 import com.monopolydeal.network.protocol.ReactionRequestPayload;
 import com.monopolydeal.network.protocol.ReactionResponsePayload;
 
@@ -27,6 +30,8 @@ public class NetworkGameController implements GameController, NetworkGameClient.
     private final ClientGameState state;
     private volatile Consumer<String> errorHandler;
     private volatile Consumer<ReactionRequestPayload> reactionHandler;
+    private volatile Consumer<PaymentRequestPayload> paymentRequestHandler;
+    private volatile Consumer<String> eventLogHandler;
 
     public NetworkGameController() {
         this.state = new ClientGameState();
@@ -80,6 +85,19 @@ public class NetworkGameController implements GameController, NetworkGameClient.
         this.reactionHandler = handler;
     }
 
+    public void setPaymentRequestHandler(Consumer<PaymentRequestPayload> handler) {
+        this.paymentRequestHandler = handler;
+    }
+
+    public void setEventLogHandler(Consumer<String> handler) {
+        this.eventLogHandler = handler;
+    }
+
+    public void sendPaymentResponse(List<String> selectedCardIds) {
+        client.send(Message.of(MessageType.PAYMENT_RESPONSE,
+                new PaymentResponsePayload(selectedCardIds)));
+    }
+
     // --- NetworkGameClient.Listener ---
 
     @Override
@@ -107,6 +125,22 @@ public class NetworkGameController implements GameController, NetworkGameClient.
         Consumer<ReactionRequestPayload> handler = reactionHandler;
         if (handler != null) {
             handler.accept(reaction);
+        }
+    }
+
+    @Override
+    public void onPaymentRequest(PaymentRequestPayload payment) {
+        Consumer<PaymentRequestPayload> handler = paymentRequestHandler;
+        if (handler != null) {
+            handler.accept(payment);
+        }
+    }
+
+    @Override
+    public void onGameEvent(GameEventPayload event) {
+        Consumer<String> handler = eventLogHandler;
+        if (handler != null) {
+            handler.accept(event.message());
         }
     }
 
@@ -173,10 +207,8 @@ public class NetworkGameController implements GameController, NetworkGameClient.
 
     @Override
     public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
-        List<String> paymentIds = paymentCards.stream().map(NetworkGameController::cardId).toList();
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                payload("DEBT_COLLECTOR", cardId(actionCard), target.getName(), null,
-                        null, null, paymentIds, null)));
+                payload("DEBT_COLLECTOR", cardId(actionCard), target.getName(), null)));
     }
 
     @Override
@@ -225,34 +257,24 @@ public class NetworkGameController implements GameController, NetworkGameClient.
 
     @Override
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
-        List<String> paymentIds = paymentCards.stream().map(NetworkGameController::cardId).toList();
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                payload("RENT", cardId(rentCard), target.getName(), color.name(),
-                        null, null, paymentIds, null)));
+                payload("RENT", cardId(rentCard), target.getName(), color.name())));
     }
 
     @Override
     public void playDoubleRent(ActionCard rentCard, ActionCard doubleRentCard,
                                PropertyColor color, Player target, List<Card> paymentCards) {
-        List<String> paymentIds = paymentCards.stream().map(NetworkGameController::cardId).toList();
         client.send(Message.of(MessageType.ACTION_REQUEST,
                 new ActionRequestPayload("DOUBLE_RENT", cardId(rentCard), target.getName(), color.name(),
                         null, null,
-                        null, null, null, paymentIds, null,
+                        null, null, null, null, null,
                         cardId(rentCard), cardId(doubleRentCard), null)));
     }
 
     @Override
     public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
-        Map<String, List<String>> paymentMap = new java.util.LinkedHashMap<>();
-        for (var entry : paymentsByPlayer.entrySet()) {
-            paymentMap.put(entry.getKey().getName(),
-                    entry.getValue().stream().map(NetworkGameController::cardId).toList());
-        }
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                new ActionRequestPayload("BIRTHDAY", cardId(actionCard), null, null, null, null,
-                        null, null, null, null, paymentMap,
-                        null, null, null)));
+                payload("BIRTHDAY", cardId(actionCard))));
     }
 
     @Override

@@ -10,17 +10,21 @@ import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.value.PropertyColor;
 import com.monopolydeal.facade.GameFacade;
 import com.monopolydeal.network.protocol.CardView;
+import com.monopolydeal.network.protocol.GameEventPayload;
 import com.monopolydeal.network.protocol.GameOverPayload;
 import com.monopolydeal.network.protocol.GameStatePayload;
 import com.monopolydeal.network.protocol.LobbyUpdatePayload;
 import com.monopolydeal.network.protocol.Message;
 import com.monopolydeal.network.protocol.MessageType;
+import com.monopolydeal.network.protocol.PaymentRequestPayload;
+import com.monopolydeal.network.protocol.PaymentResponsePayload;
 import com.monopolydeal.network.protocol.PlayerView;
 import com.monopolydeal.network.protocol.ReactionRequestPayload;
 import com.monopolydeal.network.protocol.ReactionResponsePayload;
 import com.monopolydeal.observer.GameEvent;
 import com.monopolydeal.observer.GameEventPublisher;
 import com.monopolydeal.service.DeckFactory;
+import com.monopolydeal.service.RentCalculator;
 import com.monopolydeal.service.TurnManager;
 
 import java.util.ArrayList;
@@ -50,6 +54,8 @@ public class ServerGameSession {
     private ScheduledFuture<?> timerFuture;
     private String timerForPlayer;
     private PendingReaction pendingReaction;
+    private PendingPayment pendingPayment;
+    private final RentCalculator rentCalculator = new RentCalculator();
 
     public ServerGameSession() {
         this(DEFAULT_TURN_TIMEOUT_SECONDS);
@@ -128,8 +134,25 @@ public class ServerGameSession {
                 } catch (Exception e) {
                     System.err.println("[Game:" + gameId + "] Error executing action after target disconnect: " + e.getMessage());
                 }
-                broadcastState();
+                if (pendingPayment == null) {
+                    broadcastState();
+                }
                 return;
+            }
+        }
+
+        if (pendingPayment != null && pendingPayment.pendingRespondents.contains(playerName)) {
+            Player payer = findPlayer(playerName);
+            List<Card> autoCards = autoSelectCheapestCards(payer, pendingPayment.amountDue);
+            pendingPayment.payments.put(playerName, autoCards);
+            pendingPayment.pendingRespondents.remove(playerName);
+            if (pendingPayment.pendingRespondents.isEmpty()) {
+                cancelPendingPaymentTimeout();
+                var callback = pendingPayment.onComplete;
+                var collected = Map.copyOf(pendingPayment.payments);
+                pendingPayment = null;
+                callback.accept(collected);
+                broadcastState();
             }
         }
 
@@ -208,6 +231,7 @@ public class ServerGameSession {
     public void shutdown() {
         cancelTimerFuture();
         cancelPendingReaction();
+        cancelPendingPaymentTimeout();
         timerExecutor.shutdownNow();
     }
 
@@ -230,6 +254,129 @@ public class ServerGameSession {
         }
     }
 
+    // --- Pending payment (target selects payment cards across network) ---
+
+    private static class PendingPayment {
+        final String actionDescription;
+        final int amountDue;
+        final Map<String, List<Card>> payments = new LinkedHashMap<>();
+        final List<String> pendingRespondents;
+        final java.util.function.Consumer<Map<String, List<Card>>> onComplete;
+        final ScheduledFuture<?> timeoutFuture;
+
+        PendingPayment(List<String> targetNames, int amountDue, String actionDescription,
+                       java.util.function.Consumer<Map<String, List<Card>>> onComplete,
+                       ScheduledFuture<?> timeoutFuture) {
+            this.pendingRespondents = new ArrayList<>(targetNames);
+            this.amountDue = amountDue;
+            this.actionDescription = actionDescription;
+            this.onComplete = onComplete;
+            this.timeoutFuture = timeoutFuture;
+        }
+    }
+
+    private void requestPayment(List<String> targetNames, int amountDue,
+                                String description,
+                                java.util.function.Consumer<Map<String, List<Card>>> onComplete) {
+        ScheduledFuture<?> timeoutFuture = timerExecutor.schedule(
+                () -> handlePaymentTimeout(new ArrayList<>(targetNames)),
+                reactionTimeoutSeconds, TimeUnit.SECONDS);
+        pendingPayment = new PendingPayment(targetNames, amountDue, description,
+                onComplete, timeoutFuture);
+
+        for (String targetName : targetNames) {
+            ServerPlayerConnection targetConn = connections.get(targetName);
+            if (targetConn != null) {
+                PaymentRequestPayload request = new PaymentRequestPayload(
+                        game.getCurrentPlayer().getName(),
+                        "PAYMENT", amountDue, reactionTimeoutSeconds, description);
+                targetConn.send(Message.of(MessageType.PAYMENT_REQUEST, request));
+            }
+        }
+    }
+
+    public void handlePaymentResponse(ServerPlayerConnection responder, PaymentResponsePayload payload) {
+        if (pendingPayment == null) {
+            return;
+        }
+        if (!pendingPayment.pendingRespondents.contains(responder.getPlayerName())) {
+            return;
+        }
+
+        Player payer = findPlayer(responder.getPlayerName());
+        List<Card> selectedCards;
+        if (payload.selectedCardIds() == null || payload.selectedCardIds().isEmpty()) {
+            selectedCards = autoSelectCheapestCards(payer, pendingPayment.amountDue);
+        } else {
+            selectedCards = findCardsOnTable(payer, payload.selectedCardIds());
+        }
+
+        pendingPayment.payments.put(responder.getPlayerName(), selectedCards);
+        pendingPayment.pendingRespondents.remove(responder.getPlayerName());
+
+        if (pendingPayment.pendingRespondents.isEmpty()) {
+            cancelPendingPaymentTimeout();
+            var callback = pendingPayment.onComplete;
+            var collected = Map.copyOf(pendingPayment.payments);
+            pendingPayment = null;
+            callback.accept(collected);
+            broadcastState();
+        }
+    }
+
+    private void cancelPendingPaymentTimeout() {
+        if (pendingPayment != null && pendingPayment.timeoutFuture != null
+                && !pendingPayment.timeoutFuture.isDone()) {
+            pendingPayment.timeoutFuture.cancel(false);
+        }
+    }
+
+    private void handlePaymentTimeout(List<String> timedOutTargets) {
+        if (pendingPayment == null) {
+            return;
+        }
+        for (String targetName : timedOutTargets) {
+            if (!pendingPayment.pendingRespondents.contains(targetName)) {
+                continue;
+            }
+            System.out.println("[Game:" + gameId + "] Payment timed out for " + targetName
+                    + ". Auto-selecting cheapest cards.");
+            Player payer = findPlayer(targetName);
+            List<Card> autoCards = autoSelectCheapestCards(payer, pendingPayment.amountDue);
+            pendingPayment.payments.put(targetName, autoCards);
+            pendingPayment.pendingRespondents.remove(targetName);
+        }
+
+        if (pendingPayment.pendingRespondents.isEmpty()) {
+            var callback = pendingPayment.onComplete;
+            var collected = Map.copyOf(pendingPayment.payments);
+            pendingPayment = null;
+            callback.accept(collected);
+            broadcastState();
+        }
+    }
+
+    private List<Card> autoSelectCheapestCards(Player player, int amountDue) {
+        List<Card> allTableCards = new ArrayList<>();
+        allTableCards.addAll(player.getBank());
+        player.getBoardState().getAllProperties().values().forEach(allTableCards::addAll);
+        player.getBoardState().getAllImprovements().values().forEach(allTableCards::addAll);
+
+        int totalValue = allTableCards.stream().mapToInt(Card::getMonetaryValue).sum();
+        int required = Math.min(amountDue, totalValue);
+
+        allTableCards.sort(java.util.Comparator.comparingInt(Card::getMonetaryValue));
+
+        List<Card> selected = new ArrayList<>();
+        int collected = 0;
+        for (Card card : allTableCards) {
+            if (collected >= required) break;
+            selected.add(card);
+            collected += card.getMonetaryValue();
+        }
+        return selected;
+    }
+
     private boolean hasJustSayNo(Player player) {
         return player.getHand().stream()
                 .anyMatch(c -> c instanceof ActionCard ac
@@ -245,11 +392,11 @@ public class ServerGameSession {
     }
 
     private void executeOrRequestReaction(ServerPlayerConnection sender,
-                                           String targetName,
-                                           String actionType,
-                                           String description,
-                                           String actionCardId,
-                                           Runnable executeAction) {
+                                          String targetName,
+                                          String actionType,
+                                          String description,
+                                          String actionCardId,
+                                          Runnable executeAction) {
         Player target = findPlayer(targetName);
         if (hasJustSayNo(target)) {
             ScheduledFuture<?> timeoutFuture = timerExecutor.schedule(
@@ -265,7 +412,9 @@ public class ServerGameSession {
             targetConn.send(Message.of(MessageType.REACTION_REQUEST, reactionRequest));
         } else {
             executeAction.run();
-            broadcastState();
+            if (pendingPayment == null) {
+                broadcastState();
+            }
         }
     }
 
@@ -293,7 +442,9 @@ public class ServerGameSession {
         } catch (Exception e) {
             System.err.println("[Game:" + gameId + "] Error executing action after reaction timeout: " + e.getMessage());
         }
-        broadcastState();
+        if (pendingPayment == null) {
+            broadcastState();
+        }
     }
 
     public void setReady(ServerPlayerConnection connection, boolean ready) {
@@ -391,60 +542,84 @@ public class ServerGameSession {
     }
 
     public void handleDebtCollector(ServerPlayerConnection sender, String cardId,
-                                      String targetName, List<String> paymentCardIds) {
+                                    String targetName) {
         requireTurn(sender);
         ActionCard actionCard = requireActionCard(cardId);
         Player target = findPlayer(targetName);
-        List<Card> paymentCards = findCardsOnTable(target, paymentCardIds);
         executeOrRequestReaction(sender, targetName, "DEBT_COLLECTOR",
                 sender.getPlayerName() + " demands 5M from you with Debt Collector",
                 cardId,
-                () -> gameFacade.playDebtCollector(actionCard, target, paymentCards));
+                () -> requestPayment(List.of(targetName), 5,
+                        sender.getPlayerName() + " demands 5M (Debt Collector)",
+                        payments -> {
+                            gameFacade.playDebtCollector(actionCard, target,
+                                    payments.getOrDefault(targetName, List.of()));
+                            broadcastState();
+                        }));
     }
 
-    public void handleBirthday(ServerPlayerConnection sender, String cardId,
-                               Map<String, List<String>> paymentsByPlayerNames) {
+    public void handleBirthday(ServerPlayerConnection sender, String cardId) {
         requireTurn(sender);
         ActionCard actionCard = requireActionCard(cardId);
-        Map<Player, List<Card>> paymentsByPlayer = new LinkedHashMap<>();
-        for (var entry : paymentsByPlayerNames.entrySet()) {
-            Player payer = findPlayer(entry.getKey());
-            paymentsByPlayer.put(payer, findCardsOnTable(payer, entry.getValue()));
-        }
-        String firstTarget = paymentsByPlayer.keySet().stream()
-                .findFirst().map(Player::getName).orElse("");
+        List<String> opponentNames = game.getPlayers().stream()
+                .map(Player::getName)
+                .filter(name -> !name.equals(sender.getPlayerName()))
+                .toList();
+        String firstTarget = opponentNames.isEmpty() ? "" : opponentNames.getFirst();
         executeOrRequestReaction(sender, firstTarget, "BIRTHDAY",
                 sender.getPlayerName() + " plays Birthday — everyone pays 2M",
                 cardId,
-                () -> gameFacade.playBirthday(actionCard, paymentsByPlayer));
+                () -> requestPayment(opponentNames, 2,
+                        sender.getPlayerName() + " charges everyone 2M (Birthday)",
+                        payments -> {
+                            Map<Player, List<Card>> paymentsByPlayer = new LinkedHashMap<>();
+                            for (String name : opponentNames) {
+                                paymentsByPlayer.put(findPlayer(name),
+                                        payments.getOrDefault(name, List.of()));
+                            }
+                            gameFacade.playBirthday(actionCard, paymentsByPlayer);
+                            broadcastState();
+                        }));
     }
 
     public void handleRent(ServerPlayerConnection sender, String cardId, String colorName,
-                           String targetName, List<String> paymentCardIds) {
+                           String targetName) {
         requireTurn(sender);
         ActionCard rentCard = requireActionCard(cardId);
         PropertyColor color = PropertyColor.valueOf(colorName);
         Player target = findPlayer(targetName);
-        List<Card> paymentCards = findCardsOnTable(target, paymentCardIds);
+        int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color);
         executeOrRequestReaction(sender, targetName, "RENT",
                 sender.getPlayerName() + " charges you rent (" + colorName + ")",
                 cardId,
-                () -> gameFacade.playRent(rentCard, color, target, paymentCards));
+                () -> requestPayment(List.of(targetName), amountDue,
+                        sender.getPlayerName() + " charges rent on " + colorName,
+                        payments -> {
+                            gameFacade.playRent(rentCard, color, target,
+                                    payments.getOrDefault(targetName, List.of()));
+                            broadcastState();
+                        }));
     }
 
     public void handleDoubleRent(ServerPlayerConnection sender, String rentCardId,
                                  String doubleRentCardId, String colorName,
-                                 String targetName, List<String> paymentCardIds) {
+                                 String targetName) {
         requireTurn(sender);
         ActionCard rentCard = requireActionCard(rentCardId);
         ActionCard doubleRentCard = (ActionCard) findInHand(doubleRentCardId);
         PropertyColor color = PropertyColor.valueOf(colorName);
         Player target = findPlayer(targetName);
-        List<Card> paymentCards = findCardsOnTable(target, paymentCardIds);
+        int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color) * 2;
         executeOrRequestReaction(sender, targetName, "DOUBLE_RENT",
                 sender.getPlayerName() + " charges you double rent (" + colorName + ")",
                 rentCardId,
-                () -> gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target, paymentCards));
+                () -> requestPayment(List.of(targetName), amountDue,
+                        sender.getPlayerName() + " charges double rent on " + colorName,
+                        payments -> {
+                            gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target,
+                                    payments.getOrDefault(targetName, List.of()));
+                            broadcastState();
+                        }));
     }
 
     public void handleSlyDeal(ServerPlayerConnection sender, String cardId,
@@ -549,7 +724,9 @@ public class ServerGameSession {
         }
 
         pendingReaction = null;
-        broadcastState();
+        if (pendingPayment == null) {
+            broadcastState();
+        }
     }
 
     private void cancelPendingTimeout() {
@@ -734,5 +911,9 @@ public class ServerGameSession {
 
     private void onGameEvent(GameEvent event) {
         System.out.println("[Game:" + gameId + "] " + event.type() + ": " + event.message());
+        GameEventPayload payload = new GameEventPayload(event.type(), event.message());
+        for (ServerPlayerConnection conn : connections.values()) {
+            conn.send(Message.of(MessageType.GAME_EVENT, payload));
+        }
     }
 }

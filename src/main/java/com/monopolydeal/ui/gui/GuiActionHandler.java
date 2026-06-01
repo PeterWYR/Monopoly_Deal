@@ -130,8 +130,13 @@ final class GuiActionHandler {
         if (tryCancelWithJustSayNo(actionCard, target)) {
             return;
         }
-        List<Card> payments = choosePaymentCards(target,
-                "Collect debt from " + target.getName(), DEBT_COLLECTOR_AMOUNT);
+        List<Card> payments;
+        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+            payments = List.of();
+        } else {
+            payments = choosePaymentCards(target,
+                    "Collect debt from " + target.getName(), DEBT_COLLECTOR_AMOUNT);
+        }
         gameController.playDebtCollector(actionCard, target, payments);
         log.accept(game().getCurrentPlayer().getName() + " collected debt from " + target.getName() + ".");
     }
@@ -142,10 +147,15 @@ final class GuiActionHandler {
                 return;
             }
         }
-        Map<Player, List<Card>> payments = new java.util.LinkedHashMap<>();
-        for (Player player : opponents()) {
-            payments.put(player, choosePaymentCards(player,
-                    "Birthday payment from " + player.getName(), BIRTHDAY_AMOUNT));
+        Map<Player, List<Card>> payments;
+        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+            payments = Map.of();
+        } else {
+            payments = new java.util.LinkedHashMap<>();
+            for (Player player : opponents()) {
+                payments.put(player, choosePaymentCards(player,
+                        "Birthday payment from " + player.getName(), BIRTHDAY_AMOUNT));
+            }
         }
         gameController.playBirthday(actionCard, payments);
         log.accept(game().getCurrentPlayer().getName() + " charged every player for birthday.");
@@ -157,9 +167,14 @@ final class GuiActionHandler {
             return;
         }
         PropertyColor color = chooseRentColor(rentCard);
-        int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color);
-        List<Card> payments = choosePaymentCards(target,
-                "Rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+        List<Card> payments;
+        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+            payments = List.of();
+        } else {
+            int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color);
+            payments = choosePaymentCards(target,
+                    "Rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+        }
         gameController.playRent(rentCard, color, target, payments);
         log.accept(game().getCurrentPlayer().getName() + " charged " + target.getName()
                 + " rent on " + GuiDialogs.readableColor(color) + ".");
@@ -172,9 +187,14 @@ final class GuiActionHandler {
             return;
         }
         PropertyColor color = chooseRentColor(rentCard);
-        int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color) * 2;
-        List<Card> payments = choosePaymentCards(target,
-                "Double rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+        List<Card> payments;
+        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+            payments = List.of();
+        } else {
+            int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color) * 2;
+            payments = choosePaymentCards(target,
+                    "Double rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+        }
         gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
         log.accept(game().getCurrentPlayer().getName() + " doubled rent against " + target.getName() + ".");
     }
@@ -282,9 +302,9 @@ final class GuiActionHandler {
     }
 
     private List<Player> opponents() {
-        Player current = game().getCurrentPlayer();
+        String currentName = game().getCurrentPlayer().getName();
         return game().getPlayers().stream()
-                .filter(player -> player != current)
+                .filter(player -> !player.getName().equals(currentName))
                 .toList();
     }
 

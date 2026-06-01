@@ -127,9 +127,9 @@ final class GuiMoveAvailability {
     }
 
     private static List<Player> opponents(Game game) {
-        Player current = game.getCurrentPlayer();
+        String currentName = game.getCurrentPlayer().getName();
         return game.getPlayers().stream()
-                .filter(player -> player != current)
+                .filter(player -> !player.getName().equals(currentName))
                 .toList();
     }
 

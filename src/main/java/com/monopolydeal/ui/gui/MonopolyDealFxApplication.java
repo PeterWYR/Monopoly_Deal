@@ -24,6 +24,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.util.List;
 import java.util.Objects;
 
 public class MonopolyDealFxApplication extends Application {
@@ -56,6 +57,7 @@ public class MonopolyDealFxApplication extends Application {
     private Button endTurnButton;
     private Card selectedCard;
     private boolean winnerAnnounced;
+    private boolean gameTableBuilt;
 
     public static void setGameController(GameController gameController) {
         configuredController = Objects.requireNonNull(gameController, "gameController");
@@ -88,6 +90,7 @@ public class MonopolyDealFxApplication extends Application {
     }
 
     private void showStartScreen() {
+        gameTableBuilt = false;
         root.setCenter(GuiStartScreen.create(
                 names -> {
                     if (gameController instanceof NetworkGameController) {
@@ -142,12 +145,46 @@ public class MonopolyDealFxApplication extends Application {
         this.actionHandler.setGameController(netController);
 
         netController.setErrorHandler(msg -> Platform.runLater(() -> GuiDialogs.showError(msg)));
+        netController.setEventLogHandler(msg -> Platform.runLater(() -> log(msg)));
+        netController.setReactionHandler(reaction -> {
+            Platform.runLater(() -> {
+                boolean useJustSayNo = GuiDialogs.showNetworkReactionDialog(
+                        reaction.actorName(), reaction.actionType(),
+                        reaction.description(), reaction.timeoutSeconds());
+                netController.sendReactionResponse(useJustSayNo, null);
+            });
+        });
+        netController.setPaymentRequestHandler(payment -> {
+            Platform.runLater(() -> {
+                Game game = netController.getGame();
+                Player localPlayer = game.getPlayers().stream()
+                        .filter(p -> p.getName().equals(netController.getClientState().getMyPlayerName()))
+                        .findFirst()
+                        .orElse(null);
+                if (localPlayer == null) {
+                    netController.sendPaymentResponse(List.of());
+                    return;
+                }
+                List<Card> selected = GuiDialogs.showNetworkPaymentDialog(
+                        localPlayer, payment.amountDue(),
+                        payment.timeoutSeconds(), payment.description());
+                List<String> selectedIds = selected.stream()
+                        .map(Card::getCardId)
+                        .toList();
+                netController.sendPaymentResponse(selectedIds);
+            });
+        });
         netController.getClientState().addChangeListener(() -> {
             if (netController.getClientState().isInGame()) {
                 Platform.runLater(() -> {
                     selectedCard = null;
                     winnerAnnounced = false;
-                    showGameTable();
+                    if (!gameTableBuilt) {
+                        showGameTable();
+                        gameTableBuilt = true;
+                    } else {
+                        refresh();
+                    }
                 });
             } else if (netController.getClientState().getLobbyState() != null) {
                 Platform.runLater(() -> updateLobbyScreen(netController));
