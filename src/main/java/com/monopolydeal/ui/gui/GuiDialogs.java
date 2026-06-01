@@ -289,9 +289,20 @@ final class GuiDialogs {
         return cards;
     }
 
-    private static String cardLabel(Card card) {
-        return card.getName() + " (" + card.getType().name().replace('_', ' ')
-                + ", " + card.getMonetaryValue() + "M)";
+    static String cardLabel(Card card) {
+        List<String> details = new ArrayList<>();
+        details.add(card.getType().name().replace('_', ' '));
+        if (card instanceof PropertyCard propertyCard) {
+            details.add(readableColor(propertyCard.getPropertyColor()));
+        } else if (card instanceof WildCard wildCard) {
+            details.add(wildCard.getSupportedColors().stream()
+                    .sorted(Comparator.comparing(Enum::name))
+                    .map(GuiDialogs::readableColor)
+                    .reduce((first, second) -> first + "/" + second)
+                    .orElseThrow());
+        }
+        details.add(card.getMonetaryValue() + "M");
+        return card.getName() + " (" + String.join(", ", details) + ")";
     }
 
     private static boolean isPropertyLike(Card card) {
