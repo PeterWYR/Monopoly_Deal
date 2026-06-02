@@ -147,174 +147,174 @@ final class GuiActionHandler {
                 return;
             }
         }
-        Map<Player, List<Card>> payments;
-        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
-            payments = Map.of();
-        } else {
-            payments = new java.util.LinkedHashMap<>();
-            for (Player player : opponents()) {
-                payments.put(player, choosePaymentCards(player,
-                        "Birthday payment from " + player.getName(), BIRTHDAY_AMOUNT));
+            Map<Player, List<Card>> payments;
+            if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+                payments = Map.of();
+            } else {
+                payments = new java.util.LinkedHashMap<>();
+                for (Player player : opponents()) {
+                    payments.put(player, choosePaymentCards(player,
+                            "Birthday payment from " + player.getName(), BIRTHDAY_AMOUNT));
+                }
             }
+            gameController.playBirthday(actionCard, payments);
+            log.accept(game().getCurrentPlayer().getName() + " charged every player for birthday.");
         }
-        gameController.playBirthday(actionCard, payments);
-        log.accept(game().getCurrentPlayer().getName() + " charged every player for birthday.");
-    }
 
-    private void playRent(ActionCard rentCard) {
-        Player target = chooseOpponent("Rent");
-        if (tryCancelWithJustSayNo(rentCard, target)) {
-            return;
+        private void playRent(ActionCard rentCard) {
+            Player target = chooseOpponent("Rent");
+            if (tryCancelWithJustSayNo(rentCard, target)) {
+                return;
+            }
+            PropertyColor color = chooseRentColor(rentCard);
+            List<Card> payments;
+            if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+                payments = List.of();
+            } else {
+                int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color);
+                payments = choosePaymentCards(target,
+                        "Rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+            }
+            gameController.playRent(rentCard, color, target, payments);
+            log.accept(game().getCurrentPlayer().getName() + " charged " + target.getName()
+                    + " rent on " + GuiDialogs.readableColor(color) + ".");
         }
-        PropertyColor color = chooseRentColor(rentCard);
-        List<Card> payments;
-        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
-            payments = List.of();
-        } else {
-            int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color);
-            payments = choosePaymentCards(target,
-                    "Rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+
+        private void playDoubleRent(ActionCard doubleRentCard) {
+            ActionCard rentCard = chooseRentCard();
+            Player target = chooseOpponent("Double Rent");
+            if (tryCancelDoubleRentWithJustSayNo(rentCard, doubleRentCard, target)) {
+                return;
+            }
+            PropertyColor color = chooseRentColor(rentCard);
+            List<Card> payments;
+            if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
+                payments = List.of();
+            } else {
+                int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color) * 2;
+                payments = choosePaymentCards(target,
+                        "Double rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+            }
+            gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
+            log.accept(game().getCurrentPlayer().getName() + " doubled rent against " + target.getName() + ".");
         }
-        gameController.playRent(rentCard, color, target, payments);
-        log.accept(game().getCurrentPlayer().getName() + " charged " + target.getName()
-                + " rent on " + GuiDialogs.readableColor(color) + ".");
-    }
 
-    private void playDoubleRent(ActionCard doubleRentCard) {
-        ActionCard rentCard = chooseRentCard();
-        Player target = chooseOpponent("Double Rent");
-        if (tryCancelDoubleRentWithJustSayNo(rentCard, doubleRentCard, target)) {
-            return;
+        private void playSlyDeal(ActionCard actionCard) {
+            Player target = chooseOpponent("Sly Deal");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
+            Card stolenProperty = GuiDialogs.chooseCard("Steal Property", targetProperties(target));
+            PropertyColor destination = GuiDialogs.chooseDestinationColor(stolenProperty);
+            gameController.playSlyDeal(actionCard, target, stolenProperty, destination);
+            log.accept(game().getCurrentPlayer().getName() + " stole " + stolenProperty.getName()
+                    + " from " + target.getName() + ".");
         }
-        PropertyColor color = chooseRentColor(rentCard);
-        List<Card> payments;
-        if (gameController instanceof com.monopolydeal.network.client.NetworkGameController) {
-            payments = List.of();
-        } else {
-            int rentAmount = rentCalculator.calculateRent(game().getCurrentPlayer(), color) * 2;
-            payments = choosePaymentCards(target,
-                    "Double rent payment from " + target.getName() + " on " + GuiDialogs.readableColor(color), rentAmount);
+
+        private void playForcedDeal(ActionCard actionCard) {
+            Player target = chooseOpponent("Forced Deal");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
+            Card ownProperty = GuiDialogs.chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
+            Card targetProperty = GuiDialogs.chooseCard("Take Property", targetProperties(target));
+            PropertyColor targetDestination = GuiDialogs.chooseDestinationColor(ownProperty);
+            PropertyColor currentDestination = GuiDialogs.chooseDestinationColor(targetProperty);
+            gameController.playForcedDeal(actionCard, target,
+                    ownProperty, targetDestination,
+                    targetProperty, currentDestination);
+            log.accept(game().getCurrentPlayer().getName() + " swapped properties with " + target.getName() + ".");
         }
-        gameController.playDoubleRent(rentCard, doubleRentCard, color, target, payments);
-        log.accept(game().getCurrentPlayer().getName() + " doubled rent against " + target.getName() + ".");
-    }
 
-    private void playSlyDeal(ActionCard actionCard) {
-        Player target = chooseOpponent("Sly Deal");
-        if (tryCancelWithJustSayNo(actionCard, target)) {
-            return;
+        private void playDealBreaker(ActionCard actionCard) {
+            Player target = chooseOpponent("Deal Breaker");
+            if (tryCancelWithJustSayNo(actionCard, target)) {
+                return;
+            }
+            PropertyColor color = chooseOwnedColor("Take Complete Set", target, true);
+            gameController.playDealBreaker(actionCard, target, color);
+            log.accept(game().getCurrentPlayer().getName() + " took " + target.getName()
+                    + "'s " + GuiDialogs.readableColor(color) + " set.");
         }
-        Card stolenProperty = GuiDialogs.chooseCard("Steal Property", targetProperties(target));
-        PropertyColor destination = GuiDialogs.chooseDestinationColor(stolenProperty);
-        gameController.playSlyDeal(actionCard, target, stolenProperty, destination);
-        log.accept(game().getCurrentPlayer().getName() + " stole " + stolenProperty.getName()
-                + " from " + target.getName() + ".");
-    }
 
-    private void playForcedDeal(ActionCard actionCard) {
-        Player target = chooseOpponent("Forced Deal");
-        if (tryCancelWithJustSayNo(actionCard, target)) {
-            return;
+        private Card requireSelectedCard() {
+            Card card = selectedCard.get();
+            if (card == null) {
+                throw new IllegalArgumentException("Select a hand card first.");
+            }
+            return card;
         }
-        Card ownProperty = GuiDialogs.chooseCard("Give Property", targetProperties(game().getCurrentPlayer()));
-        Card targetProperty = GuiDialogs.chooseCard("Take Property", targetProperties(target));
-        PropertyColor targetDestination = GuiDialogs.chooseDestinationColor(ownProperty);
-        PropertyColor currentDestination = GuiDialogs.chooseDestinationColor(targetProperty);
-        gameController.playForcedDeal(actionCard, target,
-                ownProperty, targetDestination,
-                targetProperty, currentDestination);
-        log.accept(game().getCurrentPlayer().getName() + " swapped properties with " + target.getName() + ".");
-    }
 
-    private void playDealBreaker(ActionCard actionCard) {
-        Player target = chooseOpponent("Deal Breaker");
-        if (tryCancelWithJustSayNo(actionCard, target)) {
-            return;
+        private void clearSelection() {
+            selectCard.accept(null);
         }
-        PropertyColor color = chooseOwnedColor("Take Complete Set", target, true);
-        gameController.playDealBreaker(actionCard, target, color);
-        log.accept(game().getCurrentPlayer().getName() + " took " + target.getName()
-                + "'s " + GuiDialogs.readableColor(color) + " set.");
-    }
 
-    private Card requireSelectedCard() {
-        Card card = selectedCard.get();
-        if (card == null) {
-            throw new IllegalArgumentException("Select a hand card first.");
+        private PropertyColor chooseRentColor(ActionCard rentCard) {
+            List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
+                    .filter(color -> GuiMoveAvailability.canChargeRent(rentCard, color))
+                    .sorted(Comparator.comparing(Enum::name))
+                    .toList();
+            return GuiDialogs.chooseRentColor(rentCard, colors);
         }
-        return card;
-    }
 
-    private void clearSelection() {
-        selectCard.accept(null);
-    }
-
-    private PropertyColor chooseRentColor(ActionCard rentCard) {
-        List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                .filter(color -> GuiMoveAvailability.canChargeRent(rentCard, color))
-                .sorted(Comparator.comparing(Enum::name))
-                .toList();
-        return GuiDialogs.chooseRentColor(rentCard, colors);
-    }
-
-    private ActionCard chooseRentCard() {
-        List<ActionCard> rentCards = game().getCurrentPlayer().getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .filter(card -> card.getActionType() == ActionType.RENT)
-                .toList();
-        if (rentCards.isEmpty()) {
-            throw new IllegalArgumentException("Double Rent requires a rent card in hand.");
+        private ActionCard chooseRentCard() {
+            List<ActionCard> rentCards = game().getCurrentPlayer().getHand().stream()
+                    .filter(ActionCard.class::isInstance)
+                    .map(ActionCard.class::cast)
+                    .filter(card -> card.getActionType() == ActionType.RENT)
+                    .toList();
+            if (rentCards.isEmpty()) {
+                throw new IllegalArgumentException("Double Rent requires a rent card in hand.");
+            }
+            return GuiDialogs.chooseCard("Choose Rent Card", rentCards);
         }
-        return GuiDialogs.chooseCard("Choose Rent Card", rentCards);
-    }
 
-    private Player chooseOpponent(String title) {
-        return GuiDialogs.chooseOpponent(title, opponents());
-    }
-
-    private PropertyColor chooseOwnedColor(String title, Player player, boolean completeOnly) {
-        return GuiDialogs.chooseOwnedColor(title, player, completeOnly);
-    }
-
-    private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
-        return GuiDialogs.choosePayerPaymentCards(payer, title, amountDue);
-    }
-
-    private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {
-        Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, actionCard.getName());
-        if (justSayNoCard.isEmpty()) {
-            return false;
+        private Player chooseOpponent(String title) {
+            return GuiDialogs.chooseOpponent(title, opponents());
         }
-        gameController.playJustSayNo(actionCard, responder, justSayNoCard.get());
-        log.accept(responder.getName() + " cancelled " + actionCard.getName() + " with Just Say No.");
-        return true;
-    }
 
-    private boolean tryCancelDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard, Player responder) {
-        Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, doubleRentCard.getName());
-        if (justSayNoCard.isEmpty()) {
-            return false;
+        private PropertyColor chooseOwnedColor(String title, Player player, boolean completeOnly) {
+            return GuiDialogs.chooseOwnedColor(title, player, completeOnly);
         }
-        gameController.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard.get());
-        log.accept(responder.getName() + " cancelled double rent with Just Say No.");
-        return true;
-    }
 
-    private List<Player> opponents() {
-        String currentName = game().getCurrentPlayer().getName();
-        return game().getPlayers().stream()
-                .filter(player -> !player.getName().equals(currentName))
-                .toList();
-    }
+        private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
+            return GuiDialogs.choosePayerPaymentCards(payer, title, amountDue);
+        }
 
-    private List<Card> targetProperties(Player player) {
-        return player.getBoardState().getAllProperties().values().stream()
-                .flatMap(List::stream)
-                .toList();
-    }
+        private boolean tryCancelWithJustSayNo(ActionCard actionCard, Player responder) {
+            Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, actionCard.getName());
+            if (justSayNoCard.isEmpty()) {
+                return false;
+            }
+            gameController.playJustSayNo(actionCard, responder, justSayNoCard.get());
+            log.accept(responder.getName() + " cancelled " + actionCard.getName() + " with Just Say No.");
+            return true;
+        }
 
-    private Game game() {
-        return gameController.getGame();
+        private boolean tryCancelDoubleRentWithJustSayNo(ActionCard rentCard, ActionCard doubleRentCard, Player responder) {
+            Optional<ActionCard> justSayNoCard = GuiDialogs.chooseJustSayNoCard(responder, doubleRentCard.getName());
+            if (justSayNoCard.isEmpty()) {
+                return false;
+            }
+            gameController.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard.get());
+            log.accept(responder.getName() + " cancelled double rent with Just Say No.");
+            return true;
+        }
+
+        private List<Player> opponents() {
+            String currentName = game().getCurrentPlayer().getName();
+            return game().getPlayers().stream()
+                    .filter(player -> !player.getName().equals(currentName))
+                    .toList();
+        }
+
+        private List<Card> targetProperties(Player player) {
+            return player.getBoardState().getAllProperties().values().stream()
+                    .flatMap(List::stream)
+                    .toList();
+        }
+
+        private Game game() {
+            return gameController.getGame();
+        }
     }
-}

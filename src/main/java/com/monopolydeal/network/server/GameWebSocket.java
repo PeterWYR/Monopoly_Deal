@@ -6,6 +6,7 @@ import com.monopolydeal.network.protocol.JoinGamePayload;
 import com.monopolydeal.network.protocol.Message;
 import com.monopolydeal.network.protocol.MessageCodec;
 import com.monopolydeal.network.protocol.MessageType;
+import com.monopolydeal.network.protocol.PaymentResponsePayload;
 import com.monopolydeal.network.protocol.ReactionResponsePayload;
 import org.eclipse.jetty.websocket.api.Session;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketClose;
@@ -84,6 +85,10 @@ public class GameWebSocket {
                 ReactionResponsePayload payload = message.payloadAs(ReactionResponsePayload.class);
                 session.handleReactionResponse(conn, payload);
             }
+            case PAYMENT_RESPONSE -> {
+                PaymentResponsePayload payload = message.payloadAs(PaymentResponsePayload.class);
+                session.handlePaymentResponse(conn, payload);
+            }
             default -> conn.send(Message.of(MessageType.ERROR,
                     new ErrorPayload("Unexpected message type: " + message.type())));
         }
@@ -110,16 +115,13 @@ public class GameWebSocket {
             }
             case "SET_READY" -> session.setReady(conn, true);
             case "DEBT_COLLECTOR" -> session.handleDebtCollector(conn,
-                    payload.cardId(), payload.targetPlayerName(), payload.paymentCardIds());
-            case "BIRTHDAY" -> session.handleBirthday(conn,
-                    payload.cardId(), payload.paymentsByPlayer());
+            payload.cardId(), payload.targetPlayerName());
+            case "BIRTHDAY" -> session.handleBirthday(conn, payload.cardId());
             case "RENT" -> session.handleRent(conn,
-                    payload.cardId(), payload.propertyColor(),
-                    payload.targetPlayerName(), payload.paymentCardIds());
+            payload.cardId(), payload.propertyColor(), payload.targetPlayerName());
             case "DOUBLE_RENT" -> session.handleDoubleRent(conn,
                     payload.rentCardId(), payload.doubleRentCardId(),
-                    payload.propertyColor(), payload.targetPlayerName(),
-                    payload.paymentCardIds());
+            payload.propertyColor(), payload.targetPlayerName());
             case "SLY_DEAL" -> session.handleSlyDeal(conn,
                     payload.cardId(), payload.targetPlayerName(),
                     payload.targetPropertyCardId(), payload.destinationColor());
