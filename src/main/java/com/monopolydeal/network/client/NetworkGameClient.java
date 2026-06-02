@@ -1,13 +1,11 @@
 package com.monopolydeal.network.client;
 
-import com.monopolydeal.network.protocol.GameEventPayload;
 import com.monopolydeal.network.protocol.GameOverPayload;
 import com.monopolydeal.network.protocol.GameStatePayload;
 import com.monopolydeal.network.protocol.LobbyUpdatePayload;
 import com.monopolydeal.network.protocol.Message;
 import com.monopolydeal.network.protocol.MessageCodec;
 import com.monopolydeal.network.protocol.MessageType;
-import com.monopolydeal.network.protocol.PaymentRequestPayload;
 import com.monopolydeal.network.protocol.ReactionRequestPayload;
 
 import java.net.URI;
@@ -104,8 +102,6 @@ public class NetworkGameClient {
         default void onGameStateUpdate(GameStatePayload state) {}
         default void onGameOver(GameOverPayload gameOver) {}
         default void onReactionRequest(ReactionRequestPayload reaction) {}
-        default void onPaymentRequest(PaymentRequestPayload payment) {}
-        default void onGameEvent(GameEventPayload event) {}
         default void onError(String message) {}
     }
 
@@ -153,8 +149,6 @@ public class NetworkGameClient {
                 case GAME_STATE_UPDATE -> listener.onGameStateUpdate(msg.payloadAs(GameStatePayload.class));
                 case GAME_OVER -> listener.onGameOver(msg.payloadAs(GameOverPayload.class));
                 case REACTION_REQUEST -> listener.onReactionRequest(msg.payloadAs(ReactionRequestPayload.class));
-                case PAYMENT_REQUEST -> listener.onPaymentRequest(msg.payloadAs(PaymentRequestPayload.class));
-                case GAME_EVENT -> listener.onGameEvent(msg.payloadAs(GameEventPayload.class));
                 case ERROR -> {
                     var payload = msg.payloadAs(com.monopolydeal.network.protocol.ErrorPayload.class);
                     listener.onError(payload.message());

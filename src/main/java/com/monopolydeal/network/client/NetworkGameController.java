@@ -208,7 +208,7 @@ public class NetworkGameController implements GameController, NetworkGameClient.
     @Override
     public void playDebtCollector(ActionCard actionCard, Player target, List<Card> paymentCards) {
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                payload("DEBT_COLLECTOR", cardId(actionCard), target.getName(), null)));
+        payload("DEBT_COLLECTOR", cardId(actionCard), target.getName(), null)));
     }
 
     @Override
@@ -258,7 +258,7 @@ public class NetworkGameController implements GameController, NetworkGameClient.
     @Override
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                payload("RENT", cardId(rentCard), target.getName(), color.name())));
+        payload("RENT", cardId(rentCard), target.getName(), color.name())));
     }
 
     @Override
@@ -274,7 +274,7 @@ public class NetworkGameController implements GameController, NetworkGameClient.
     @Override
     public void playBirthday(ActionCard actionCard, Map<Player, List<Card>> paymentsByPlayer) {
         client.send(Message.of(MessageType.ACTION_REQUEST,
-                payload("BIRTHDAY", cardId(actionCard))));
+        payload("BIRTHDAY", cardId(actionCard))));
     }
 
     @Override
