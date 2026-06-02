@@ -104,7 +104,7 @@ final class ClientStateMapper {
         }
 
         void adaptPlayImprovement(com.monopolydeal.domain.card.ActionCard improvement, PropertyColor color) {
-            super.playImprovement(improvement, color);
+            getBoardState().addImprovement(color, improvement);
         }
     }
 }
