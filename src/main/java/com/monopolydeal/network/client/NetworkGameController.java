@@ -224,7 +224,7 @@ public class NetworkGameController implements GameController, NetworkGameClient.
                                Card targetProperty, PropertyColor currentPlayerDestinationColor) {
         client.send(Message.of(MessageType.ACTION_REQUEST,
                 new ActionRequestPayload("FORCED_DEAL", cardId(actionCard), target.getName(),
-                        null, currentPlayerDestinationColor.name(), null,
+                        null, null, cardId(targetProperty),
                         cardId(currentPlayerProperty), targetDestinationColor.name(),
                         currentPlayerDestinationColor.name(), null, null,
                         null, null, null)));
