@@ -47,11 +47,11 @@ class GameServerIntegrationTest {
         WebSocket client = connect(collector);
         sendJoin(client, "Alice");
 
-        Message msg = collector.awaitFirst(3, TimeUnit.SECONDS);
+        Message msg = collector.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS);
         assertNotNull(msg, "Should receive lobby update");
-        assertEquals(MessageType.LOBBY_UPDATE, msg.type());
         LobbyUpdatePayload lobby = msg.payloadAs(LobbyUpdatePayload.class);
         assertTrue(lobby.players().contains("Alice"));
+        client.abort();
     }
 
     @Test
@@ -65,13 +65,13 @@ class GameServerIntegrationTest {
         sendJoin(client1, "Alice");
         sendJoin(client2, "Bob");
 
-        Message msg1 = c1.awaitFirst(3, TimeUnit.SECONDS);
+        Message msg1 = c1.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS);
         assertNotNull(msg1, "Client 1 should receive a message");
-        assertEquals(MessageType.LOBBY_UPDATE, msg1.type());
 
-        Message msg2 = c2.awaitFirst(3, TimeUnit.SECONDS);
+        Message msg2 = c2.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS);
         assertNotNull(msg2, "Client 2 should receive a message");
-        assertEquals(MessageType.LOBBY_UPDATE, msg2.type());
+        client1.abort();
+        client2.abort();
     }
 
     @Test
@@ -86,8 +86,8 @@ class GameServerIntegrationTest {
         sendJoin(client2, "Bob");
 
         // Wait for lobby updates to arrive on both clients, then drain stragglers
-        assertNotNull(c1.awaitFirst(3, TimeUnit.SECONDS), "Client 1 should get lobby update");
-        assertNotNull(c2.awaitFirst(3, TimeUnit.SECONDS), "Client 2 should get lobby update");
+        assertNotNull(c1.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS), "Client 1 should get lobby update");
+        assertNotNull(c2.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS), "Client 2 should get lobby update");
         Thread.sleep(200);
         c1.drainAll();
         c2.drainAll();
@@ -96,7 +96,7 @@ class GameServerIntegrationTest {
         sendAction(client1, "START_GAME");
 
         // Wait for GAME_STARTED
-        Message msg = c1.awaitFirst(5, TimeUnit.SECONDS);
+        Message msg = c1.awaitType(MessageType.GAME_STARTED, 5, TimeUnit.SECONDS);
         assertNotNull(msg, "Should receive GAME_STARTED. Messages so far: " + c1.allMessages());
         assertEquals(MessageType.GAME_STARTED, msg.type());
     }
@@ -113,19 +113,21 @@ class GameServerIntegrationTest {
         sendJoin(client2, "Bob");
 
         // Wait for lobby updates to arrive on both clients, then drain stragglers
-        assertNotNull(c1.awaitFirst(3, TimeUnit.SECONDS), "Client 1 should get lobby update");
-        assertNotNull(c2.awaitFirst(3, TimeUnit.SECONDS), "Client 2 should get lobby update");
+        assertNotNull(c1.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS), "Client 1 should get lobby update");
+        assertNotNull(c2.awaitType(MessageType.LOBBY_UPDATE, 3, TimeUnit.SECONDS), "Client 2 should get lobby update");
         Thread.sleep(200);
         c1.drainAll();
         c2.drainAll();
 
         sendAction(client1, "START_GAME");
 
-        Message started = c1.awaitFirst(5, TimeUnit.SECONDS);
+        Message started = c1.awaitType(MessageType.GAME_STARTED, 5, TimeUnit.SECONDS);
         assertNotNull(started, "Should receive GAME_STARTED");
         GameStatePayload state = started.payloadAs(GameStatePayload.class);
         assertEquals("Alice", state.yourPlayerName());
         assertEquals(5, state.yourHand().size(), "Initial hand should have 5 cards");
+        client1.abort();
+        client2.abort();
     }
 
     private WebSocket connect(MessageCollector collector) {
@@ -171,12 +173,14 @@ class GameServerIntegrationTest {
             }
         }
 
-        Message awaitFirst(int timeout, TimeUnit unit) throws InterruptedException {
+        Message awaitType(MessageType type, int timeout, TimeUnit unit) throws InterruptedException {
             long deadline = System.nanoTime() + unit.toNanos(timeout);
             while (true) {
                 synchronized (messages) {
-                    if (!messages.isEmpty()) {
-                        return messages.getFirst();
+                    for (Message message : messages) {
+                        if (message.type() == type) {
+                            return message;
+                        }
                     }
                 }
                 if (System.nanoTime() >= deadline) {

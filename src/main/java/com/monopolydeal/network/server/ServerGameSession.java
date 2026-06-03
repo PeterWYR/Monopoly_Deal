@@ -241,15 +241,20 @@ public class ServerGameSession {
     private static class PendingReaction {
         final String initiatorName;
         final String targetName;
-        final String actionCardId;
+        final List<String> actionCardIds;
         final Runnable executeAction;
         final ScheduledFuture<?> timeoutFuture;
 
         PendingReaction(String initiatorName, String targetName, String actionCardId,
                         Runnable executeAction, ScheduledFuture<?> timeoutFuture) {
+            this(initiatorName, targetName, List.of(actionCardId), executeAction, timeoutFuture);
+        }
+
+        PendingReaction(String initiatorName, String targetName, List<String> actionCardIds,
+                        Runnable executeAction, ScheduledFuture<?> timeoutFuture) {
             this.initiatorName = initiatorName;
             this.targetName = targetName;
-            this.actionCardId = actionCardId;
+            this.actionCardIds = List.copyOf(actionCardIds);
             this.executeAction = executeAction;
             this.timeoutFuture = timeoutFuture;
         }
@@ -398,13 +403,23 @@ public class ServerGameSession {
                                           String description,
                                           String actionCardId,
                                           Runnable executeAction) {
+        executeOrRequestReaction(sender, targetName, actionType, description,
+                List.of(actionCardId), executeAction);
+    }
+
+    private void executeOrRequestReaction(ServerPlayerConnection sender,
+                                          String targetName,
+                                          String actionType,
+                                          String description,
+                                          List<String> actionCardIds,
+                                          Runnable executeAction) {
         Player target = findPlayer(targetName);
         if (hasJustSayNo(target)) {
             ScheduledFuture<?> timeoutFuture = timerExecutor.schedule(
                     () -> handleReactionTimeout(targetName),
                     reactionTimeoutSeconds, TimeUnit.SECONDS);
             pendingReaction = new PendingReaction(
-                    sender.getPlayerName(), targetName, actionCardId,
+                    sender.getPlayerName(), targetName, actionCardIds,
                     executeAction, timeoutFuture);
 
             ServerPlayerConnection targetConn = connections.get(targetName);
@@ -613,7 +628,7 @@ public class ServerGameSession {
                         int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color) * 2;
                         executeOrRequestReaction(sender, targetName, "DOUBLE_RENT",
                                 sender.getPlayerName() + " charges you double rent (" + colorName + ")",
-                                rentCardId,
+                                List.of(rentCardId, doubleRentCardId),
                         () -> requestPayment(List.of(targetName), amountDue,
                                 sender.getPlayerName() + " charges double rent on " + colorName,
                                 payments -> {
@@ -715,9 +730,11 @@ public class ServerGameSession {
                                 game.getDiscardPile().addLast(jsnCard);
                             }
 
-                            Card actionCard = findCardInHand(initiator, pendingReaction.actionCardId);
-                            initiator.removeFromHand(actionCard);
-                            game.getDiscardPile().addLast(actionCard);
+                            for (String actionCardId : pendingReaction.actionCardIds) {
+                                Card actionCard = findCardInHand(initiator, actionCardId);
+                                initiator.removeFromHand(actionCard);
+                                game.getDiscardPile().addLast(actionCard);
+                            }
                         } else {
                             System.out.println("[Game:" + gameId + "] " + responder.getPlayerName()
                                     + " declined to use Just Say No. Action proceeds.");
