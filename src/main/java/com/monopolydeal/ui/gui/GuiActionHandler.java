@@ -7,6 +7,7 @@ import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
+import com.monopolydeal.service.MoveValidator;
 import com.monopolydeal.service.RentCalculator;
 
 import java.util.Comparator;
@@ -22,6 +23,7 @@ final class GuiActionHandler {
 
     private volatile GameController gameController;
     private final RentCalculator rentCalculator = new RentCalculator();
+    private final MoveValidator moveValidator = new MoveValidator();
     private final Supplier<Card> selectedCard;
     private final Consumer<Card> selectCard;
     private final Runnable refresh;
@@ -114,13 +116,13 @@ final class GuiActionHandler {
     }
 
     private void playHouse(ActionCard actionCard) {
-        PropertyColor color = chooseOwnedColor("Build House", game().getCurrentPlayer(), false);
+        PropertyColor color = chooseImprovementColor("Build House", actionCard, ActionType.HOUSE);
         gameController.playHouse(actionCard, color);
         log.accept(game().getCurrentPlayer().getName() + " built a house on " + GuiDialogs.readableColor(color) + ".");
     }
 
     private void playHotel(ActionCard actionCard) {
-        PropertyColor color = chooseOwnedColor("Build Hotel", game().getCurrentPlayer(), false);
+        PropertyColor color = chooseImprovementColor("Build Hotel", actionCard, ActionType.HOTEL);
         gameController.playHotel(actionCard, color);
         log.accept(game().getCurrentPlayer().getName() + " built a hotel on " + GuiDialogs.readableColor(color) + ".");
     }
@@ -277,7 +279,17 @@ final class GuiActionHandler {
             return GuiDialogs.chooseOwnedColor(title, player, completeOnly);
         }
 
-        private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
+    private PropertyColor chooseImprovementColor(String title, ActionCard actionCard, ActionType actionType) {
+        List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
+                .filter(color -> actionType == ActionType.HOUSE
+                        ? moveValidator.canPlayHouse(game(), actionCard, color)
+                        : moveValidator.canPlayHotel(game(), actionCard, color))
+                .sorted(Comparator.comparing(Enum::name))
+                .toList();
+        return GuiDialogs.chooseColor(title, game().getCurrentPlayer().getName() + " eligible complete sets", colors);
+    }
+
+    private List<Card> choosePaymentCards(Player payer, String title, int amountDue) {
             return GuiDialogs.choosePayerPaymentCards(payer, title, amountDue);
         }
 

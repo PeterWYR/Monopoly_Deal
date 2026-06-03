@@ -54,6 +54,9 @@ public class PlayerBoardState {
     }
 
     public void addImprovement(PropertyColor color, ActionCard improvement) {
+        if (!color.allowsImprovements()) {
+            throw new IllegalArgumentException("Improvements cannot be added to railroads or utilities");
+        }
         if (!isCompleteSet(color)) {
             throw new IllegalArgumentException("Improvements can only be added to complete property sets");
         }

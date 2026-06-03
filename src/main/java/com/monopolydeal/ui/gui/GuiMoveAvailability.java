@@ -75,14 +75,16 @@ final class GuiMoveAvailability {
 
     private static boolean hasBuildableHouseSet(Player player) {
         return player.getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
+                .anyMatch(color -> color.allowsImprovements()
+                        && player.getBoardState().isCompleteSet(color)
                         && player.getBoardState().getImprovements(color).stream()
                         .noneMatch(card -> card.getActionType() == ActionType.HOUSE));
     }
 
     private static boolean hasBuildableHotelSet(Player player) {
         return player.getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> player.getBoardState().isCompleteSet(color)
+                .anyMatch(color -> color.allowsImprovements()
+                        && player.getBoardState().isCompleteSet(color)
                         && player.getBoardState().getImprovements(color).stream()
                         .anyMatch(card -> card.getActionType() == ActionType.HOUSE)
                         && player.getBoardState().getImprovements(color).stream()

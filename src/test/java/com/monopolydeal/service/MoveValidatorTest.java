@@ -67,6 +67,30 @@ class MoveValidatorTest {
     }
 
     @Test
+    void shouldRejectHouseOnCompleteRailroadOrUtilitySets() {
+        Game game = actionGame();
+        Player currentPlayer = game.getCurrentPlayer();
+        ActionCard house = new ActionCard("House", 3, ActionType.HOUSE);
+        currentPlayer.draw(house);
+
+        currentPlayer.receivePropertyPayment(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Fenchurch St Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Liverpool St Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Electric Company", 2, PropertyColor.UTILITY),
+                PropertyColor.UTILITY);
+        currentPlayer.receivePropertyPayment(new PropertyCard("Water Works", 2, PropertyColor.UTILITY),
+                PropertyColor.UTILITY);
+
+        assertFalse(validator.canPlayHouse(game, house, PropertyColor.RAILROAD));
+        assertFalse(validator.canPlayHouse(game, house, PropertyColor.UTILITY));
+    }
+
+    @Test
     void shouldValidateRentAndDoubleRentRules() {
         Game game = actionGame();
         Player currentPlayer = game.getCurrentPlayer();

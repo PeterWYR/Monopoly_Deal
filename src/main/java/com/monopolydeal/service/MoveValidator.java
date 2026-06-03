@@ -140,6 +140,7 @@ public class MoveValidator {
         if (!canPlayAction(game)
                 || improvementCard == null
                 || color == null
+                || !color.allowsImprovements()
                 || improvementCard.getActionType() != expectedType
                 || !currentPlayerHas(game, improvementCard)) {
             return false;

@@ -21,4 +21,8 @@ public enum PropertyColor {
     public int getSetSize() {
         return setSize;
     }
+
+    public boolean allowsImprovements() {
+        return this != RAILROAD && this != UTILITY;
+    }
 }

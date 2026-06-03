@@ -86,6 +86,18 @@ final class GuiDialogs {
                 .orElseThrow();
     }
 
+    static PropertyColor chooseColor(String title, String header, List<PropertyColor> colors) {
+        if (colors.isEmpty()) {
+            throw new IllegalArgumentException("No property set is available.");
+        }
+        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
+        applyDialogStyle(dialog);
+        dialog.setTitle(title);
+        dialog.setHeaderText(header);
+        dialog.setContentText("Color");
+        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
+    }
+
     static PropertyColor chooseOwnedColor(String title, Player player, boolean completeOnly) {
         List<PropertyColor> colors = player.getBoardState().getAllProperties().keySet().stream()
                 .filter(color -> !completeOnly || player.getBoardState().isCompleteSet(color))
@@ -96,12 +108,7 @@ final class GuiDialogs {
                     ? player.getName() + " has no complete property set."
                     : player.getName() + " has no property set.");
         }
-        ChoiceDialog<PropertyColor> dialog = new ChoiceDialog<>(colors.getFirst(), colors);
-        applyDialogStyle(dialog);
-        dialog.setTitle(title);
-        dialog.setHeaderText(player.getName() + " property colors");
-        dialog.setContentText("Color");
-        return dialog.showAndWait().orElseThrow(() -> new IllegalArgumentException("No color selected."));
+        return chooseColor(title, player.getName() + " property colors", colors);
     }
 
     static <T extends Card> T chooseCard(String title, List<T> cards) {
