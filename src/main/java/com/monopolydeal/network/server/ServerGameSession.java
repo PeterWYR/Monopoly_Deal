@@ -543,33 +543,32 @@ public class ServerGameSession {
     }
 
     public void handleDebtCollector(ServerPlayerConnection sender, String cardId,
-                                    String targetName) {
-        requireTurn(sender);
-        ActionCard actionCard = requireActionCard(cardId);
-        Player target = findPlayer(targetName);
-        executeOrRequestReaction(sender, targetName, "DEBT_COLLECTOR",
-                sender.getPlayerName() + " demands 5M from you with Debt Collector",
-                cardId,
-                () -> requestPayment(List.of(targetName), 5,
-                        sender.getPlayerName() + " demands 5M (Debt Collector)",
-                        payments -> {
-                            gameFacade.playDebtCollector(actionCard, target,
-                                    payments.getOrDefault(targetName, List.of()));
-                            broadcastState();
-                        }));
-    }
-
-    public void handleBirthday(ServerPlayerConnection sender, String cardId) {
-        requireTurn(sender);
-        ActionCard actionCard = requireActionCard(cardId);
-        List<String> opponentNames = game.getPlayers().stream()
-                .map(Player::getName)
-                .filter(name -> !name.equals(sender.getPlayerName()))
-                .toList();
-        String firstTarget = opponentNames.isEmpty() ? "" : opponentNames.getFirst();
-        executeOrRequestReaction(sender, firstTarget, "BIRTHDAY",
-                sender.getPlayerName() + " plays Birthday — everyone pays 2M",
-                cardId,
+        String targetName) {
+            requireTurn(sender);
+            ActionCard actionCard = requireActionCard(cardId);
+            Player target = findPlayer(targetName);
+            executeOrRequestReaction(sender, targetName, "DEBT_COLLECTOR",
+                    sender.getPlayerName() + " demands 5M from you with Debt Collector",
+                    cardId,
+            () -> requestPayment(List.of(targetName), 5,
+                    sender.getPlayerName() + " demands 5M (Debt Collector)",
+                    payments -> {
+                        gameFacade.playDebtCollector(actionCard, target,
+                                payments.getOrDefault(targetName, List.of()));
+                        broadcastState();
+                    }));
+        }
+        public void handleBirthday(ServerPlayerConnection sender, String cardId) {
+                requireTurn(sender);
+                ActionCard actionCard = requireActionCard(cardId);
+                List<String> opponentNames = game.getPlayers().stream()
+                        .map(Player::getName)
+                        .filter(name -> !name.equals(sender.getPlayerName()))
+                        .toList();
+                String firstTarget = opponentNames.isEmpty() ? "" : opponentNames.getFirst();
+                executeOrRequestReaction(sender, firstTarget, "BIRTHDAY",
+                        sender.getPlayerName() + " plays Birthday — everyone pays 2M",
+                        cardId,
                 () -> requestPayment(opponentNames, 2,
                         sender.getPlayerName() + " charges everyone 2M (Birthday)",
                         payments -> {
@@ -581,340 +580,342 @@ public class ServerGameSession {
                             gameFacade.playBirthday(actionCard, paymentsByPlayer);
                             broadcastState();
                         }));
-    }
-
-    public void handleRent(ServerPlayerConnection sender, String cardId, String colorName,
-                           String targetName) {
-        requireTurn(sender);
-        ActionCard rentCard = requireActionCard(cardId);
-        PropertyColor color = PropertyColor.valueOf(colorName);
-        Player target = findPlayer(targetName);
-        int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color);
-        executeOrRequestReaction(sender, targetName, "RENT",
-                sender.getPlayerName() + " charges you rent (" + colorName + ")",
-                cardId,
-                () -> requestPayment(List.of(targetName), amountDue,
-                        sender.getPlayerName() + " charges rent on " + colorName,
-                        payments -> {
-                            gameFacade.playRent(rentCard, color, target,
-                                    payments.getOrDefault(targetName, List.of()));
-                            broadcastState();
-                        }));
-    }
-
-    public void handleDoubleRent(ServerPlayerConnection sender, String rentCardId,
-                                 String doubleRentCardId, String colorName,
-                                 String targetName) {
-        requireTurn(sender);
-        ActionCard rentCard = requireActionCard(rentCardId);
-        ActionCard doubleRentCard = (ActionCard) findInHand(doubleRentCardId);
-        PropertyColor color = PropertyColor.valueOf(colorName);
-        Player target = findPlayer(targetName);
-        int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color) * 2;
-        executeOrRequestReaction(sender, targetName, "DOUBLE_RENT",
-                sender.getPlayerName() + " charges you double rent (" + colorName + ")",
-                rentCardId,
-                () -> requestPayment(List.of(targetName), amountDue,
-                        sender.getPlayerName() + " charges double rent on " + colorName,
-                        payments -> {
-                            gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target,
-                                    payments.getOrDefault(targetName, List.of()));
-                            broadcastState();
-                        }));
-    }
-
-    public void handleSlyDeal(ServerPlayerConnection sender, String cardId,
-                              String targetName, String stolenPropertyCardId,
-                              String destinationColorName) {
-        requireTurn(sender);
-        ActionCard actionCard = requireActionCard(cardId);
-        Player target = findPlayer(targetName);
-        Card stolenProperty = findPropertyOnBoard(target, stolenPropertyCardId);
-        PropertyColor destinationColor = PropertyColor.valueOf(destinationColorName);
-        executeOrRequestReaction(sender, targetName, "SLY_DEAL",
-                sender.getPlayerName() + " wants to steal your " + stolenProperty.getName(),
-                cardId,
-                () -> gameFacade.playSlyDeal(actionCard, target, stolenProperty, destinationColor));
-    }
-
-    public void handleForcedDeal(ServerPlayerConnection sender, String cardId,
-                                 String targetName, String currentPlayerPropertyCardId,
-                                 String targetDestinationColorName, String targetPropertyCardId,
-                                 String currentPlayerDestinationColorName) {
-        requireTurn(sender);
-        ActionCard actionCard = requireActionCard(cardId);
-        Player currentPlayer = game.getCurrentPlayer();
-        Player target = findPlayer(targetName);
-        Card ownProperty = findPropertyOnBoard(currentPlayer, currentPlayerPropertyCardId);
-        Card targetProperty = findPropertyOnBoard(target, targetPropertyCardId);
-        PropertyColor targetDestColor = PropertyColor.valueOf(targetDestinationColorName);
-        PropertyColor currentDestColor = PropertyColor.valueOf(currentPlayerDestinationColorName);
-        executeOrRequestReaction(sender, targetName, "FORCED_DEAL",
-                sender.getPlayerName() + " wants to swap " + ownProperty.getName()
-                        + " for your " + targetProperty.getName(),
-                cardId,
-                () -> gameFacade.playForcedDeal(actionCard, target,
-                        ownProperty, targetDestColor,
-                        targetProperty, currentDestColor));
-    }
-
-    public void handleDealBreaker(ServerPlayerConnection sender, String cardId,
-                                  String targetName, String colorName) {
-        requireTurn(sender);
-        ActionCard actionCard = requireActionCard(cardId);
-        Player target = findPlayer(targetName);
-        PropertyColor color = PropertyColor.valueOf(colorName);
-        executeOrRequestReaction(sender, targetName, "DEAL_BREAKER",
-                sender.getPlayerName() + " wants to steal your complete " + colorName + " set",
-                cardId,
-                () -> gameFacade.playDealBreaker(actionCard, target, color));
-    }
-
-    public void handlePlayJustSayNo(ServerPlayerConnection sender, String justSayNoCardId,
-                                    String targetPlayerName, String canceledActionCardId) {
-        requireTurn(sender);
-        ActionCard justSayNoCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), justSayNoCardId);
-        Player responder = findPlayer(targetPlayerName);
-        ActionCard canceledActionCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), canceledActionCardId);
-        gameFacade.playJustSayNo(canceledActionCard, responder, justSayNoCard);
-        broadcastState();
-    }
-
-    public void handlePlayDoubleRentSayNo(ServerPlayerConnection sender, String justSayNoCardId,
-                                          String targetPlayerName, String rentCardId,
-                                          String doubleRentCardId) {
-        requireTurn(sender);
-        ActionCard justSayNoCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), justSayNoCardId);
-        Player responder = findPlayer(targetPlayerName);
-        ActionCard rentCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), rentCardId);
-        ActionCard doubleRentCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), doubleRentCardId);
-        gameFacade.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard);
-        broadcastState();
-    }
-
-    public void handleReactionResponse(ServerPlayerConnection responder, ReactionResponsePayload payload) {
-        if (pendingReaction == null) {
-            return;
-        }
-        if (!responder.getPlayerName().equals(pendingReaction.targetName)) {
-            return;
-        }
-
-        cancelPendingTimeout();
-
-        if (payload.useJustSayNo()) {
-            System.out.println("[Game:" + gameId + "] Just Say No used by " + responder.getPlayerName()
-                    + " against " + pendingReaction.initiatorName + "'s action");
-
-            Player target = findPlayer(pendingReaction.targetName);
-            Player initiator = findPlayer(pendingReaction.initiatorName);
-
-            Card jsnCard = findJustSayNoCard(target);
-            if (jsnCard != null) {
-                target.removeFromHand(jsnCard);
-                game.getDiscardPile().addLast(jsnCard);
             }
 
-            Card actionCard = findCardInHand(initiator, pendingReaction.actionCardId);
-            initiator.removeFromHand(actionCard);
-            game.getDiscardPile().addLast(actionCard);
-        } else {
-            System.out.println("[Game:" + gameId + "] " + responder.getPlayerName()
-                    + " declined to use Just Say No. Action proceeds.");
-            pendingReaction.executeAction.run();
-        }
 
-        pendingReaction = null;
-        if (pendingPayment == null) {
-            broadcastState();
-        }
-    }
+            public void handleRent(ServerPlayerConnection sender, String cardId, String colorName,
+                String targetName) {
+                    requireTurn(sender);
+                    ActionCard rentCard = requireActionCard(cardId);
+                    PropertyColor color = PropertyColor.valueOf(colorName);
+                    Player target = findPlayer(targetName);
+                    int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color);
+                    executeOrRequestReaction(sender, targetName, "RENT",
+                            sender.getPlayerName() + " charges you rent (" + colorName + ")",
+                            cardId,
+                    () -> requestPayment(List.of(targetName), amountDue,
+                            sender.getPlayerName() + " charges rent on " + colorName,
+                            payments -> {
+                                gameFacade.playRent(rentCard, color, target,
+                                        payments.getOrDefault(targetName, List.of()));
+                                broadcastState();
+                            }));
+                }
 
-    private void cancelPendingTimeout() {
-        if (pendingReaction != null && pendingReaction.timeoutFuture != null
-                && !pendingReaction.timeoutFuture.isDone()) {
-            pendingReaction.timeoutFuture.cancel(false);
-        }
-    }
+                public void handleDoubleRent(ServerPlayerConnection sender, String rentCardId,
+                        String doubleRentCardId, String colorName,
+                    String targetName) {
+                        requireTurn(sender);
+                        ActionCard rentCard = requireActionCard(rentCardId);
+                        ActionCard doubleRentCard = (ActionCard) findInHand(doubleRentCardId);
+                        PropertyColor color = PropertyColor.valueOf(colorName);
+                        Player target = findPlayer(targetName);
+                        int amountDue = rentCalculator.calculateRent(game.getCurrentPlayer(), color) * 2;
+                        executeOrRequestReaction(sender, targetName, "DOUBLE_RENT",
+                                sender.getPlayerName() + " charges you double rent (" + colorName + ")",
+                                rentCardId,
+                        () -> requestPayment(List.of(targetName), amountDue,
+                                sender.getPlayerName() + " charges double rent on " + colorName,
+                                payments -> {
+                                    gameFacade.playDoubleRent(rentCard, doubleRentCard, color, target,
+                                            payments.getOrDefault(targetName, List.of()));
+                                    broadcastState();
+                                }));
+                    }
 
-    // --- State broadcasting ---
+                    public void handleSlyDeal(ServerPlayerConnection sender, String cardId,
+                            String targetName, String stolenPropertyCardId,
+                            String destinationColorName) {
+                        requireTurn(sender);
+                        ActionCard actionCard = requireActionCard(cardId);
+                        Player target = findPlayer(targetName);
+                        Card stolenProperty = findPropertyOnBoard(target, stolenPropertyCardId);
+                        PropertyColor destinationColor = PropertyColor.valueOf(destinationColorName);
+                        executeOrRequestReaction(sender, targetName, "SLY_DEAL",
+                                sender.getPlayerName() + " wants to steal your " + stolenProperty.getName(),
+                                cardId,
+                                () -> gameFacade.playSlyDeal(actionCard, target, stolenProperty, destinationColor));
+                    }
 
-    public void broadcastState() {
-        for (ServerPlayerConnection conn : connections.values()) {
-            GameStatePayload state = buildGameState(conn.getPlayerName());
-            conn.send(Message.of(MessageType.GAME_STATE_UPDATE, state));
-        }
-        checkGameOver();
-        resetTurnTimer();
-    }
+                    public void handleForcedDeal(ServerPlayerConnection sender, String cardId,
+                            String targetName, String currentPlayerPropertyCardId,
+                            String targetDestinationColorName, String targetPropertyCardId,
+                            String currentPlayerDestinationColorName) {
+                        requireTurn(sender);
+                        ActionCard actionCard = requireActionCard(cardId);
+                        Player currentPlayer = game.getCurrentPlayer();
+                        Player target = findPlayer(targetName);
+                        Card ownProperty = findPropertyOnBoard(currentPlayer, currentPlayerPropertyCardId);
+                        Card targetProperty = findPropertyOnBoard(target, targetPropertyCardId);
+                        PropertyColor targetDestColor = PropertyColor.valueOf(targetDestinationColorName);
+                        PropertyColor currentDestColor = PropertyColor.valueOf(currentPlayerDestinationColorName);
+                        executeOrRequestReaction(sender, targetName, "FORCED_DEAL",
+                                sender.getPlayerName() + " wants to swap " + ownProperty.getName()
+                                        + " for your " + targetProperty.getName(),
+                                cardId,
+                                () -> gameFacade.playForcedDeal(actionCard, target,
+                                        ownProperty, targetDestColor,
+                                        targetProperty, currentDestColor));
+                    }
 
-    private void broadcastLobby() {
-        LobbyUpdatePayload lobby = buildLobbyState();
-        for (ServerPlayerConnection conn : connections.values()) {
-            conn.send(Message.of(MessageType.LOBBY_UPDATE, lobby));
-        }
-    }
+                    public void handleDealBreaker(ServerPlayerConnection sender, String cardId,
+                            String targetName, String colorName) {
+                        requireTurn(sender);
+                        ActionCard actionCard = requireActionCard(cardId);
+                        Player target = findPlayer(targetName);
+                        PropertyColor color = PropertyColor.valueOf(colorName);
+                        executeOrRequestReaction(sender, targetName, "DEAL_BREAKER",
+                                sender.getPlayerName() + " wants to steal your complete " + colorName + " set",
+                                cardId,
+                                () -> gameFacade.playDealBreaker(actionCard, target, color));
+                    }
 
-    private LobbyUpdatePayload buildLobbyState() {
-        List<String> names = new ArrayList<>(connections.keySet());
-        Map<String, Boolean> readyMap = new LinkedHashMap<>();
-        for (var entry : connections.entrySet()) {
-            readyMap.put(entry.getKey(), entry.getValue().isReady());
-        }
-        String host = names.isEmpty() ? null : names.getFirst();
-        return new LobbyUpdatePayload(names, readyMap, host);
-    }
+                    public void handlePlayJustSayNo(ServerPlayerConnection sender, String justSayNoCardId,
+                            String targetPlayerName, String canceledActionCardId) {
+                        requireTurn(sender);
+                        ActionCard justSayNoCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), justSayNoCardId);
+                        Player responder = findPlayer(targetPlayerName);
+                        ActionCard canceledActionCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), canceledActionCardId);
+                        gameFacade.playJustSayNo(canceledActionCard, responder, justSayNoCard);
+                        broadcastState();
+                    }
 
-    private void checkGameOver() {
-        if (game != null && game.getGameState() == GameState.FINISHED && game.getWinner() != null) {
-            GameOverPayload payload = new GameOverPayload(game.getWinner().getName());
-            for (ServerPlayerConnection conn : connections.values()) {
-                conn.send(Message.of(MessageType.GAME_OVER, payload));
-            }
-        }
-    }
+                    public void handlePlayDoubleRentSayNo(ServerPlayerConnection sender, String justSayNoCardId,
+                            String targetPlayerName, String rentCardId,
+                            String doubleRentCardId) {
+                        requireTurn(sender);
+                        ActionCard justSayNoCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), justSayNoCardId);
+                        Player responder = findPlayer(targetPlayerName);
+                        ActionCard rentCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), rentCardId);
+                        ActionCard doubleRentCard = (ActionCard) findCardInHand(game.getCurrentPlayer(), doubleRentCardId);
+                        gameFacade.playDoubleRentWithJustSayNo(rentCard, doubleRentCard, responder, justSayNoCard);
+                        broadcastState();
+                    }
 
-    // --- State filtering ---
+                    public void handleReactionResponse(ServerPlayerConnection responder, ReactionResponsePayload payload) {
+                        if (pendingReaction == null) {
+                            return;
+                        }
+                        if (!responder.getPlayerName().equals(pendingReaction.targetName)) {
+                            return;
+                        }
 
-    private GameStatePayload buildGameState(String forPlayerName) {
-        Player you = findPlayer(forPlayerName);
-        List<PlayerView> opponents = game.getPlayers().stream()
-                .filter(p -> !p.getName().equals(forPlayerName))
-                .map(this::toPlayerView)
-                .toList();
+                        cancelPendingTimeout();
 
-        return new GameStatePayload(
-                game.getGameState().name(),
-                game.getTurnState().name(),
-                game.getCurrentPlayer().getName(),
-                game.getActionsPlayedThisTurn(),
-                forPlayerName,
-                you.getHand().stream().map(ServerGameSession::toCardView).toList(),
-                you.getBank().stream().map(ServerGameSession::toCardView).toList(),
-                toPlayerView(you),
-                opponents,
-                game.getDiscardPile().isEmpty() ? null : toCardView(game.getDiscardPile().peekLast()),
-                game.getDeck().size()
-        );
-    }
+                        if (payload.useJustSayNo()) {
+                            System.out.println("[Game:" + gameId + "] Just Say No used by " + responder.getPlayerName()
+                                    + " against " + pendingReaction.initiatorName + "'s action");
 
-    private PlayerView toPlayerView(Player player) {
-        Map<String, List<CardView>> props = new LinkedHashMap<>();
-        for (var entry : player.getBoardState().getAllProperties().entrySet()) {
-            props.put(entry.getKey().name(), entry.getValue().stream().map(ServerGameSession::toCardView).toList());
-        }
-        Map<String, List<CardView>> imps = new LinkedHashMap<>();
-        for (var entry : player.getBoardState().getAllImprovements().entrySet()) {
-            imps.put(entry.getKey().name(), entry.getValue().stream().map(ServerGameSession::toCardView).toList());
-        }
-        return new PlayerView(
-                player.getName(),
-                player.getHandSize(),
-                props,
-                imps,
-                player.getBank().stream().map(ServerGameSession::toCardView).toList(),
-                player.getBoardState().countCompleteSets()
-        );
-    }
+                            Player target = findPlayer(pendingReaction.targetName);
+                            Player initiator = findPlayer(pendingReaction.initiatorName);
 
-    static CardView toCardView(Card card) {
-        String color = null;
-        String actionType = null;
-        List<String> supportedColors = null;
+                            Card jsnCard = findJustSayNoCard(target);
+                            if (jsnCard != null) {
+                                target.removeFromHand(jsnCard);
+                                game.getDiscardPile().addLast(jsnCard);
+                            }
 
-        if (card instanceof PropertyCard pc) {
-            color = pc.getPropertyColor().name();
-        } else if (card instanceof WildCard wc) {
-            color = wc.getSupportedColors().iterator().next().name();
-            supportedColors = wc.getSupportedColors().stream().map(Enum::name).toList();
-        } else if (card instanceof com.monopolydeal.domain.card.RentCard rc) {
-            actionType = rc.getActionType().name();
-            supportedColors = rc.getApplicableColors().stream().map(Enum::name).toList();
-        } else if (card instanceof ActionCard ac) {
-            actionType = ac.getActionType().name();
-        }
+                            Card actionCard = findCardInHand(initiator, pendingReaction.actionCardId);
+                            initiator.removeFromHand(actionCard);
+                            game.getDiscardPile().addLast(actionCard);
+                        } else {
+                            System.out.println("[Game:" + gameId + "] " + responder.getPlayerName()
+                                    + " declined to use Just Say No. Action proceeds.");
+                            pendingReaction.executeAction.run();
+                        }
 
-        return new CardView(
-                card.getCardId(),
-                card.getName(),
-                card.getType().name(),
-                card.getMonetaryValue(),
-                color,
-                actionType,
-                supportedColors
-        );
-    }
+                        pendingReaction = null;
+                        broadcastState();
+                        if (pendingPayment == null) {
+                            broadcastState();
+                        }
+                    }
 
-    // --- Helpers ---
+                    private void cancelPendingTimeout() {
+                        if (pendingReaction != null && pendingReaction.timeoutFuture != null
+                                && !pendingReaction.timeoutFuture.isDone()) {
+                            pendingReaction.timeoutFuture.cancel(false);
+                        }
+                    }
 
-    private void requireTurn(ServerPlayerConnection sender) {
-        if (game == null) {
-            throw new IllegalStateException("Game not started");
-        }
-        if (!game.getCurrentPlayer().getName().equals(sender.getPlayerName())) {
-            throw new IllegalStateException("It is not your turn");
-        }
-    }
+                    // --- State broadcasting ---
 
-    private Card findInHand(String cardId) {
-        return findCardInHand(game.getCurrentPlayer(), cardId);
-    }
+                    public void broadcastState() {
+                        for (ServerPlayerConnection conn : connections.values()) {
+                            GameStatePayload state = buildGameState(conn.getPlayerName());
+                            conn.send(Message.of(MessageType.GAME_STATE_UPDATE, state));
+                        }
+                        checkGameOver();
+                        resetTurnTimer();
+                    }
 
-    private ActionCard requireActionCard(String cardId) {
-        Card card = findInHand(cardId);
-        if (!(card instanceof ActionCard actionCard)) {
-            throw new IllegalArgumentException("Card is not an action card: " + cardId);
-        }
-        return actionCard;
-    }
+                    private void broadcastLobby() {
+                        LobbyUpdatePayload lobby = buildLobbyState();
+                        for (ServerPlayerConnection conn : connections.values()) {
+                            conn.send(Message.of(MessageType.LOBBY_UPDATE, lobby));
+                        }
+                    }
 
-    private static Card findCardInHand(Player player, String cardId) {
-        return player.getHand().stream()
-                .filter(c -> c.getCardId().equals(cardId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Card not found in " + player.getName() + "'s hand: " + cardId));
-    }
+                    private LobbyUpdatePayload buildLobbyState() {
+                        List<String> names = new ArrayList<>(connections.keySet());
+                        Map<String, Boolean> readyMap = new LinkedHashMap<>();
+                        for (var entry : connections.entrySet()) {
+                            readyMap.put(entry.getKey(), entry.getValue().isReady());
+                        }
+                        String host = names.isEmpty() ? null : names.getFirst();
+                        return new LobbyUpdatePayload(names, readyMap, host);
+                    }
 
-    private static Card findCardOnTable(Player player, String cardId) {
-        return player.getBank().stream()
-                .filter(c -> c.getCardId().equals(cardId))
-                .findFirst()
-                .or(() -> player.getBoardState().getAllProperties().values().stream()
-                        .flatMap(List::stream)
-                        .filter(c -> c.getCardId().equals(cardId))
-                        .findFirst())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Card not found on " + player.getName() + "'s table: " + cardId));
-    }
+                    private void checkGameOver() {
+                        if (game != null && game.getGameState() == GameState.FINISHED && game.getWinner() != null) {
+                            GameOverPayload payload = new GameOverPayload(game.getWinner().getName());
+                            for (ServerPlayerConnection conn : connections.values()) {
+                                conn.send(Message.of(MessageType.GAME_OVER, payload));
+                            }
+                        }
+                    }
 
-    private static List<Card> findCardsOnTable(Player player, List<String> cardIds) {
-        return cardIds.stream()
-                .map(id -> findCardOnTable(player, id))
-                .toList();
-    }
+                    // --- State filtering ---
 
-    private static Card findPropertyOnBoard(Player player, String cardId) {
-        return player.getBoardState().getAllProperties().values().stream()
-                .flatMap(List::stream)
-                .filter(c -> c.getCardId().equals(cardId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Property not found on " + player.getName() + "'s board: " + cardId));
-    }
+                    private GameStatePayload buildGameState(String forPlayerName) {
+                        Player you = findPlayer(forPlayerName);
+                        List<PlayerView> opponents = game.getPlayers().stream()
+                                .filter(p -> !p.getName().equals(forPlayerName))
+                                .map(this::toPlayerView)
+                                .toList();
 
-    private Player findPlayer(String name) {
-        return game.getPlayers().stream()
-                .filter(p -> p.getName().equals(name))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Player not found: " + name));
-    }
+                        return new GameStatePayload(
+                                game.getGameState().name(),
+                                game.getTurnState().name(),
+                                game.getCurrentPlayer().getName(),
+                                game.getActionsPlayedThisTurn(),
+                                forPlayerName,
+                                you.getHand().stream().map(ServerGameSession::toCardView).toList(),
+                                you.getBank().stream().map(ServerGameSession::toCardView).toList(),
+                                toPlayerView(you),
+                                opponents,
+                                game.getDiscardPile().isEmpty() ? null : toCardView(game.getDiscardPile().peekLast()),
+                                game.getDeck().size()
+                        );
+                    }
 
-    private void onGameEvent(GameEvent event) {
-        System.out.println("[Game:" + gameId + "] " + event.type() + ": " + event.message());
-        GameEventPayload payload = new GameEventPayload(event.type(), event.message());
-        for (ServerPlayerConnection conn : connections.values()) {
-            conn.send(Message.of(MessageType.GAME_EVENT, payload));
-        }
-    }
-}
+                    private PlayerView toPlayerView(Player player) {
+                        Map<String, List<CardView>> props = new LinkedHashMap<>();
+                        for (var entry : player.getBoardState().getAllProperties().entrySet()) {
+                            props.put(entry.getKey().name(), entry.getValue().stream().map(ServerGameSession::toCardView).toList());
+                        }
+                        Map<String, List<CardView>> imps = new LinkedHashMap<>();
+                        for (var entry : player.getBoardState().getAllImprovements().entrySet()) {
+                            imps.put(entry.getKey().name(), entry.getValue().stream().map(ServerGameSession::toCardView).toList());
+                        }
+                        return new PlayerView(
+                                player.getName(),
+                                player.getHandSize(),
+                                props,
+                                imps,
+                                player.getBank().stream().map(ServerGameSession::toCardView).toList(),
+                                player.getBoardState().countCompleteSets()
+                        );
+                    }
+
+                    static CardView toCardView(Card card) {
+                        String color = null;
+                        String actionType = null;
+                        List<String> supportedColors = null;
+
+                        if (card instanceof PropertyCard pc) {
+                            color = pc.getPropertyColor().name();
+                        } else if (card instanceof WildCard wc) {
+                            color = wc.getSupportedColors().iterator().next().name();
+                            supportedColors = wc.getSupportedColors().stream().map(Enum::name).toList();
+                        } else if (card instanceof com.monopolydeal.domain.card.RentCard rc) {
+                            actionType = rc.getActionType().name();
+                            supportedColors = rc.getApplicableColors().stream().map(Enum::name).toList();
+                        } else if (card instanceof ActionCard ac) {
+                            actionType = ac.getActionType().name();
+                        }
+
+                        return new CardView(
+                                card.getCardId(),
+                                card.getName(),
+                                card.getType().name(),
+                                card.getMonetaryValue(),
+                                color,
+                                actionType,
+                                supportedColors
+                        );
+                    }
+
+                    // --- Helpers ---
+
+                    private void requireTurn(ServerPlayerConnection sender) {
+                        if (game == null) {
+                            throw new IllegalStateException("Game not started");
+                        }
+                        if (!game.getCurrentPlayer().getName().equals(sender.getPlayerName())) {
+                            throw new IllegalStateException("It is not your turn");
+                        }
+                    }
+
+                    private Card findInHand(String cardId) {
+                        return findCardInHand(game.getCurrentPlayer(), cardId);
+                    }
+
+                    private ActionCard requireActionCard(String cardId) {
+                        Card card = findInHand(cardId);
+                        if (!(card instanceof ActionCard actionCard)) {
+                            throw new IllegalArgumentException("Card is not an action card: " + cardId);
+                        }
+                        return actionCard;
+                    }
+
+                    private static Card findCardInHand(Player player, String cardId) {
+                        return player.getHand().stream()
+                                .filter(c -> c.getCardId().equals(cardId))
+                                .findFirst()
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                        "Card not found in " + player.getName() + "'s hand: " + cardId));
+                    }
+
+                    private static Card findCardOnTable(Player player, String cardId) {
+                        return player.getBank().stream()
+                                .filter(c -> c.getCardId().equals(cardId))
+                                .findFirst()
+                                .or(() -> player.getBoardState().getAllProperties().values().stream()
+                                        .flatMap(List::stream)
+                                        .filter(c -> c.getCardId().equals(cardId))
+                                        .findFirst())
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                        "Card not found on " + player.getName() + "'s table: " + cardId));
+                    }
+
+                    private static List<Card> findCardsOnTable(Player player, List<String> cardIds) {
+                        return cardIds.stream()
+                                .map(id -> findCardOnTable(player, id))
+                                .toList();
+                    }
+
+                    private static Card findPropertyOnBoard(Player player, String cardId) {
+                        return player.getBoardState().getAllProperties().values().stream()
+                                .flatMap(List::stream)
+                                .filter(c -> c.getCardId().equals(cardId))
+                                .findFirst()
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                        "Property not found on " + player.getName() + "'s board: " + cardId));
+                    }
+
+                    private Player findPlayer(String name) {
+                        return game.getPlayers().stream()
+                                .filter(p -> p.getName().equals(name))
+                                .findFirst()
+                                .orElseThrow(() -> new IllegalArgumentException("Player not found: " + name));
+                    }
+
+                    private void onGameEvent(GameEvent event) {
+                        System.out.println("[Game:" + gameId + "] " + event.type() + ": " + event.message());
+                        GameEventPayload payload = new GameEventPayload(event.type(), event.message());
+                        for (ServerPlayerConnection conn : connections.values()) {
+                            conn.send(Message.of(MessageType.GAME_EVENT, payload));
+                        }
+                    }
+                }

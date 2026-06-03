@@ -1,14 +1,6 @@
 package com.monopolydeal.network.client;
 
-import com.monopolydeal.network.protocol.GameEventPayload;
-import com.monopolydeal.network.protocol.GameOverPayload;
-import com.monopolydeal.network.protocol.GameStatePayload;
-import com.monopolydeal.network.protocol.LobbyUpdatePayload;
-import com.monopolydeal.network.protocol.Message;
-import com.monopolydeal.network.protocol.MessageCodec;
-import com.monopolydeal.network.protocol.MessageType;
-import com.monopolydeal.network.protocol.PaymentRequestPayload;
-import com.monopolydeal.network.protocol.ReactionRequestPayload;
+import com.monopolydeal.network.protocol.*;
 
 import java.net.URI;
 import java.net.http.HttpClient;

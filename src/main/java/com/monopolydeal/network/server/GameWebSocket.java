@@ -115,13 +115,13 @@ public class GameWebSocket {
             }
             case "SET_READY" -> session.setReady(conn, true);
             case "DEBT_COLLECTOR" -> session.handleDebtCollector(conn,
-                    payload.cardId(), payload.targetPlayerName());
+            payload.cardId(), payload.targetPlayerName());
             case "BIRTHDAY" -> session.handleBirthday(conn, payload.cardId());
             case "RENT" -> session.handleRent(conn,
-                    payload.cardId(), payload.propertyColor(), payload.targetPlayerName());
+            payload.cardId(), payload.propertyColor(), payload.targetPlayerName());
             case "DOUBLE_RENT" -> session.handleDoubleRent(conn,
                     payload.rentCardId(), payload.doubleRentCardId(),
-                    payload.propertyColor(), payload.targetPlayerName());
+            payload.propertyColor(), payload.targetPlayerName());
             case "SLY_DEAL" -> session.handleSlyDeal(conn,
                     payload.cardId(), payload.targetPlayerName(),
                     payload.targetPropertyCardId(), payload.destinationColor());
