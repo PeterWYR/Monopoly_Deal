@@ -166,7 +166,7 @@ public class NetworkGameController implements GameController, NetworkGameClient.
         if (payload == null) {
             return null;
         }
-        return ClientStateMapper.buildGame(payload);
+        return ClientStateMapper.buildGame(payload, state.getGameOver());
     }
 
     @Override

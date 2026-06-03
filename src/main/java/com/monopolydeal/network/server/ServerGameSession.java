@@ -166,12 +166,13 @@ public class ServerGameSession {
             if (winner != null) {
                 game.finish(winner);
                 cancelTurnTimer();
-                GameOverPayload payload = new GameOverPayload(winner.getName()
-                        + " wins by forfeit (" + playerName + " disconnected)");
+                GameOverPayload payload = new GameOverPayload(winner.getName(),
+                        "Wins by forfeit (" + playerName + " disconnected)");
                 for (ServerPlayerConnection conn : connections.values()) {
                     conn.send(Message.of(MessageType.GAME_OVER, payload));
                 }
-                System.out.println("[Game:" + gameId + "] Game ended: " + payload.winnerName());
+                System.out.println("[Game:" + gameId + "] Game ended: "
+                        + payload.winnerName() + " — " + payload.reason());
             }
             return;
         }

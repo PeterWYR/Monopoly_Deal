@@ -421,7 +421,18 @@ public class MonopolyDealFxApplication extends Application {
         victoryBroadcast.setManaged(hasWinner);
         if (hasWinner) {
             victoryTitle.setText(game.getWinner().getName() + " wins!");
+            victorySubtitle.setText(victorySubtitleText());
         }
+    }
+
+    private String victorySubtitleText() {
+        if (gameController instanceof NetworkGameController net) {
+            var gameOver = net.getClientState().getGameOver();
+            if (gameOver != null && gameOver.reason() != null && !gameOver.reason().isBlank()) {
+                return gameOver.reason();
+            }
+        }
+        return "Completed three full property sets";
     }
 
     private Player displayPlayer(Game game) {

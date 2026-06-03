@@ -8,6 +8,7 @@ import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.domain.value.PropertyColor;
 import com.monopolydeal.network.protocol.CardView;
+import com.monopolydeal.network.protocol.GameOverPayload;
 import com.monopolydeal.network.protocol.GameStatePayload;
 import com.monopolydeal.network.protocol.PlayerView;
 
@@ -20,7 +21,7 @@ final class ClientStateMapper {
     private ClientStateMapper() {
     }
 
-    static Game buildGame(GameStatePayload payload) {
+    static Game buildGame(GameStatePayload payload, GameOverPayload gameOver) {
         Player you = buildPlayer(payload.yourPlayer(), payload.yourHand());
         List<Player> opponents = new ArrayList<>();
         for (PlayerView opponentView : payload.opponents()) {
@@ -32,8 +33,16 @@ final class ClientStateMapper {
         allPlayers.addAll(opponents);
 
         Game game = new Game(allPlayers, new Deck(List.of()));
-        game.setGameState(GameState.valueOf(payload.gameState()));
+        GameState gameState = GameState.valueOf(payload.gameState());
+        game.setGameState(gameState);
         game.setTurnState(TurnState.valueOf(payload.turnState()));
+
+        if (gameOver != null) {
+            Player winner = resolveWinner(allPlayers, gameOver.winnerName());
+            if (winner != null) {
+                game.finish(winner);
+            }
+        }
 
         // Advance to correct current player
         for (int i = 0; i < allPlayers.size(); i++) {
@@ -52,6 +61,18 @@ final class ClientStateMapper {
         }
 
         return game;
+    }
+
+    private static Player resolveWinner(List<Player> players, String winnerName) {
+        if (winnerName == null) {
+            return null;
+        }
+        for (Player p : players) {
+            if (p.getName().equals(winnerName)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     private static Player buildPlayer(PlayerView view, List<CardView> handViews) {
