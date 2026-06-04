@@ -183,7 +183,7 @@ final class GuiActionHandler {
         }
 
         private void playDoubleRent(ActionCard doubleRentCard) {
-            ActionCard rentCard = chooseRentCard();
+            ActionCard rentCard = chooseRentCard(doubleRentCard);
             Player target = chooseOpponent("Double Rent");
             if (tryCancelDoubleRentWithJustSayNo(rentCard, doubleRentCard, target)) {
                 return;
@@ -252,21 +252,14 @@ final class GuiActionHandler {
         }
 
         private PropertyColor chooseRentColor(ActionCard rentCard) {
-            List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                    .filter(color -> GuiMoveAvailability.canChargeRent(rentCard, color))
-                    .sorted(Comparator.comparing(Enum::name))
-                    .toList();
+           List<PropertyColor> colors = GuiMoveAvailability.chargeableRentColors(game().getCurrentPlayer(), rentCard);
             return GuiDialogs.chooseRentColor(rentCard, colors);
         }
 
-        private ActionCard chooseRentCard() {
-            List<ActionCard> rentCards = game().getCurrentPlayer().getHand().stream()
-                    .filter(ActionCard.class::isInstance)
-                    .map(ActionCard.class::cast)
-                    .filter(card -> card.getActionType() == ActionType.RENT)
-                    .toList();
+        private ActionCard chooseRentCard(ActionCard doubleRentCard) {
+        List<ActionCard> rentCards = GuiMoveAvailability.chargeableRentCards(game(), doubleRentCard);
             if (rentCards.isEmpty()) {
-                throw new IllegalArgumentException("Double Rent requires a rent card in hand.");
+               throw new IllegalArgumentException("Double Rent requires a chargeable rent card in hand.");
             }
             return GuiDialogs.chooseCard("Choose Rent Card", rentCards);
         }
