@@ -11,6 +11,7 @@ import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.CardType;
 import com.monopolydeal.domain.value.PropertyColor;
 
+import java.util.Comparator;
 import java.util.List;
 
 final class GuiMoveAvailability {
@@ -45,6 +46,22 @@ final class GuiMoveAvailability {
         return !(rentCard instanceof RentCard typedRent) || typedRent.canCharge(color);
     }
 
+    static List<PropertyColor> chargeableRentColors(Player player, ActionCard rentCard) {
+        return player.getBoardState().getAllProperties().keySet().stream()
+                .filter(color -> canChargeRent(rentCard, color))
+                .sorted(Comparator.comparing(Enum::name))
+                .toList();
+    }
+
+    static List<ActionCard> chargeableRentCards(Game game, ActionCard excludedCard) {
+        return game.getCurrentPlayer().getHand().stream()
+                .filter(ActionCard.class::isInstance)
+                .map(ActionCard.class::cast)
+                .filter(card -> card != excludedCard && card.getActionType() == ActionType.RENT)
+                .filter(card -> !chargeableRentColors(game.getCurrentPlayer(), card).isEmpty())
+                .toList();
+    }
+
     private static boolean canBank(Card selectedCard) {
         return selectedCard != null
                 && (selectedCard.getType() == CardType.MONEY || selectedCard.getType() == CardType.ACTION);
@@ -61,10 +78,9 @@ final class GuiMoveAvailability {
             case HOUSE -> hasBuildableHouseSet(game.getCurrentPlayer());
             case HOTEL -> hasBuildableHotelSet(game.getCurrentPlayer());
             case DEBT_COLLECTOR, BIRTHDAY -> !opponents(game).isEmpty();
-            case RENT -> hasChargeableRentColor(game, actionCard);
+             case RENT -> !chargeableRentColors(game.getCurrentPlayer(), actionCard).isEmpty();
             case DOUBLE_RENT -> game.getActionsPlayedThisTurn() <= 1
-                    && hasRentCardForDoubleRent(game, actionCard)
-                    && hasAnyChargeableRentColor(game);
+                  && !chargeableRentCards(game, actionCard).isEmpty();
             case SLY_DEAL -> opponents(game).stream().anyMatch(player -> !stealableProperties(player).isEmpty());
             case FORCED_DEAL -> !tradableProperties(game.getCurrentPlayer()).isEmpty()
                     && opponents(game).stream().anyMatch(player -> !tradableProperties(player).isEmpty());
@@ -89,26 +105,6 @@ final class GuiMoveAvailability {
                         .anyMatch(card -> card.getActionType() == ActionType.HOUSE)
                         && player.getBoardState().getImprovements(color).stream()
                         .noneMatch(card -> card.getActionType() == ActionType.HOTEL));
-    }
-
-    private static boolean hasChargeableRentColor(Game game, ActionCard rentCard) {
-        return game.getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                .anyMatch(color -> canChargeRent(rentCard, color));
-    }
-
-    private static boolean hasAnyChargeableRentColor(Game game) {
-        return game.getCurrentPlayer().getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .filter(card -> card.getActionType() == ActionType.RENT)
-                .anyMatch(card -> hasChargeableRentColor(game, card));
-    }
-
-    private static boolean hasRentCardForDoubleRent(Game game, ActionCard doubleRentCard) {
-        return game.getCurrentPlayer().getHand().stream()
-                .filter(ActionCard.class::isInstance)
-                .map(ActionCard.class::cast)
-                .anyMatch(card -> card != doubleRentCard && card.getActionType() == ActionType.RENT);
     }
 
     private static boolean hasCompleteSet(Player player) {
