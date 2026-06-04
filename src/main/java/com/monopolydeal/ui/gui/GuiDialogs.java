@@ -155,7 +155,7 @@ final class GuiDialogs {
             dialog.setContentText(title);
         }
         ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().add(confirm);
 
         VBox content = new VBox(10);
         content.setPadding(new Insets(8));
@@ -244,7 +244,7 @@ final class GuiDialogs {
         }
 
         ButtonType use = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
-        ButtonType skip = new ButtonType("Let it happen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType skip = new ButtonType("Allow action", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert prompt = new Alert(Alert.AlertType.CONFIRMATION);
         applyDialogStyle(prompt);
         prompt.setTitle("Reaction");
@@ -275,7 +275,7 @@ final class GuiDialogs {
         dialog.setHeaderText("You owe " + amountDue + "M — choose cards to pay");
         dialog.setContentText(description);
         ButtonType confirm = new ButtonType("Pay selected", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().add(confirm);
 
         VBox content = new VBox(10);
         content.setPadding(new Insets(8));
@@ -344,12 +344,14 @@ final class GuiDialogs {
     static boolean showNetworkReactionDialog(String actorName, String actionType,
                                              String description, int timeoutSeconds) {
         ButtonType useButton = new ButtonType("Use Just Say No", ButtonBar.ButtonData.OK_DONE);
-        ButtonType declineButton = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType declineButton = new ButtonType("Allow action", ButtonBar.ButtonData.CANCEL_CLOSE);
 
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         applyDialogStyle(alert);
         alert.setTitle("React to " + actionType);
         alert.setHeaderText(actorName + ": " + description);
+        alert.setContentText("Use a Just Say No card to cancel this action? ("
+                + timeoutSeconds + " seconds remaining)");
         alert.getButtonTypes().setAll(useButton, declineButton);
 
         int[] remaining = {timeoutSeconds};

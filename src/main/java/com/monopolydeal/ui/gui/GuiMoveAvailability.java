@@ -10,6 +10,7 @@ import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.CardType;
 import com.monopolydeal.domain.value.PropertyColor;
+import com.monopolydeal.service.MoveValidator;
 
 import java.util.Comparator;
 import java.util.List;
@@ -59,6 +60,16 @@ final class GuiMoveAvailability {
                 .map(ActionCard.class::cast)
                 .filter(card -> card != excludedCard && card.getActionType() == ActionType.RENT)
                 .filter(card -> !chargeableRentColors(game.getCurrentPlayer(), card).isEmpty())
+                .toList();
+    }
+
+    static List<PropertyColor> buildableImprovementColors(Game game, ActionCard actionCard, ActionType actionType) {
+        MoveValidator moveValidator = new MoveValidator();
+        return game.getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
+                .filter(color -> actionType == ActionType.HOUSE
+                        ? moveValidator.canPlayHouse(game, actionCard, color)
+                        : moveValidator.canPlayHotel(game, actionCard, color))
+                .sorted(Comparator.comparing(Enum::name))
                 .toList();
     }
 

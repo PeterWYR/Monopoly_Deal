@@ -7,10 +7,8 @@ import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
-import com.monopolydeal.service.MoveValidator;
 import com.monopolydeal.service.RentCalculator;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,7 +21,6 @@ final class GuiActionHandler {
 
     private volatile GameController gameController;
     private final RentCalculator rentCalculator = new RentCalculator();
-    private final MoveValidator moveValidator = new MoveValidator();
     private final Supplier<Card> selectedCard;
     private final Consumer<Card> selectCard;
     private final Runnable refresh;
@@ -273,12 +270,7 @@ final class GuiActionHandler {
         }
 
     private PropertyColor chooseImprovementColor(String title, ActionCard actionCard, ActionType actionType) {
-        List<PropertyColor> colors = game().getCurrentPlayer().getBoardState().getAllProperties().keySet().stream()
-                .filter(color -> actionType == ActionType.HOUSE
-                        ? moveValidator.canPlayHouse(game(), actionCard, color)
-                        : moveValidator.canPlayHotel(game(), actionCard, color))
-                .sorted(Comparator.comparing(Enum::name))
-                .toList();
+        List<PropertyColor> colors = GuiMoveAvailability.buildableImprovementColors(game(), actionCard, actionType);
         return GuiDialogs.chooseColor(title, game().getCurrentPlayer().getName() + " eligible complete sets", colors);
     }
 

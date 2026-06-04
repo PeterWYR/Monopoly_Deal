@@ -18,6 +18,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuiMoveAvailabilityTest {
 
@@ -69,6 +70,21 @@ class GuiMoveAvailabilityTest {
         assertFalse(GuiMoveAvailability.controlsFor(game, doubleRent).action());
     }
 
+    @Test
+    void shouldOfferEveryEligibleCompleteSetWhenBuildingHouse() {
+        Game game = actionGame();
+        Player currentPlayer = game.getCurrentPlayer();
+        ActionCard house = new ActionCard("House", 3, ActionType.HOUSE);
+        currentPlayer.draw(house);
+        completeDarkBlue(currentPlayer);
+        completeBrown(currentPlayer);
+        completeRailroad(currentPlayer);
+
+        assertEquals(List.of(PropertyColor.BROWN, PropertyColor.DARK_BLUE),
+                GuiMoveAvailability.buildableImprovementColors(game, house, ActionType.HOUSE));
+        assertTrue(GuiMoveAvailability.controlsFor(game, house).action());
+    }
+
     private Game actionGame() {
         Game game = new Game(
                 List.of(new HumanPlayer("Alice"), new HumanPlayer("Bob")),
@@ -80,5 +96,30 @@ class GuiMoveAvailabilityTest {
             game.getCurrentPlayer().bank(card);
         }
         return game;
+    }
+
+    private void completeDarkBlue(Player player) {
+        player.receivePropertyPayment(new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE),
+                PropertyColor.DARK_BLUE);
+        player.receivePropertyPayment(new PropertyCard("Boardwalk", 4, PropertyColor.DARK_BLUE),
+                PropertyColor.DARK_BLUE);
+    }
+
+    private void completeBrown(Player player) {
+        player.receivePropertyPayment(new PropertyCard("Old Kent Road", 1, PropertyColor.BROWN),
+                PropertyColor.BROWN);
+        player.receivePropertyPayment(new PropertyCard("Whitechapel Road", 1, PropertyColor.BROWN),
+                PropertyColor.BROWN);
+    }
+
+    private void completeRailroad(Player player) {
+        player.receivePropertyPayment(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        player.receivePropertyPayment(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        player.receivePropertyPayment(new PropertyCard("Fenchurch St Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
+        player.receivePropertyPayment(new PropertyCard("Liverpool St Station", 2, PropertyColor.RAILROAD),
+                PropertyColor.RAILROAD);
     }
 }
