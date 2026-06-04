@@ -42,6 +42,19 @@ public abstract class AbstractCard implements Card {
     }
 
     @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof AbstractCard that)) return false;
+        return getCardId().equals(that.getCardId());
+    }
+
+    @Override
+    public int hashCode() {
+        return cardId.hashCode();
+    }
+
+
+    @Override
     public String toString() {
         return name + " [" + type + ", value=" + monetaryValue + "]";
     }

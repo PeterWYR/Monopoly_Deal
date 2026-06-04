@@ -47,7 +47,7 @@ final class GameTableRenderer {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
-            GuiStyles.applyCard(view, card, false, true, card == selectedCard);
+            GuiStyles.applyCard(view, card, false, true, java.util.Objects.equals(card, selectedCard));
             view.setOnMouseClicked(event -> onSelect.accept(card));
             handPane.getChildren().add(view);
         }
