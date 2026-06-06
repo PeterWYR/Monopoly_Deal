@@ -7,20 +7,19 @@ import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.network.client.NetworkGameController;
-import javafx.application.Application;
 import com.monopolydeal.network.server.GameServer;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.RotateTransition;
 import javafx.animation.ScaleTransition;
-import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -436,7 +435,6 @@ public class MonopolyDealFxApplication extends Application {
             lastHandOwner = null;
             lastHandIds = Set.of();
             return;
-
         }
         Set<String> current = player.getHand().stream()
                 .map(Card::getCardId)
@@ -482,7 +480,7 @@ public class MonopolyDealFxApplication extends Application {
         int count = cards.size();
         for (int index = 0; index < count; index++) {
             double spreadX = (index - (count - 1) / 2.0) * 30;
-            animateDrawCard(cards.get(index), deckInScene, handCenter, index * 80, spreadX);
+            animateDrawCard(cards.get(index), deckInScene, handCenter, index * 110, spreadX);
         }
     }
 
@@ -507,30 +505,34 @@ public class MonopolyDealFxApplication extends Application {
 
         Point2D handLocal = animationOverlay.sceneToLocal(handCenterScene);
 
-        TranslateTransition move = new TranslateTransition(Duration.millis(280), ghost);
+        Duration flight = Duration.millis(440);
+        Interpolator glide = Interpolator.SPLINE(0.3, 0.0, 0.2, 1.0);
+
+        TranslateTransition move = new TranslateTransition(flight, ghost);
         move.setByX(handLocal.getX() + spreadX - deckCenterX);
         move.setByY(handLocal.getY() - deckCenterY);
-        move.setInterpolator(Interpolator.SPLINE(0.25, 0.9, 0.3, 1.0));
+        move.setInterpolator(glide);
 
-        ScaleTransition scale = new ScaleTransition(Duration.millis(280), ghost);
+        ScaleTransition scale = new ScaleTransition(flight, ghost);
         scale.setToX(1.0);
         scale.setToY(1.0);
-        scale.setInterpolator(Interpolator.EASE_OUT);
+        scale.setInterpolator(glide);
 
-        FadeTransition fadeIn = new FadeTransition(Duration.millis(90), ghost);
+        FadeTransition fadeIn = new FadeTransition(Duration.millis(140), ghost);
         fadeIn.setFromValue(0.0);
         fadeIn.setToValue(1.0);
 
-        ParallelTransition fly = new ParallelTransition(move, scale, fadeIn);
-
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(70), ghost);
+        // Fade out overlaps the tail of the flight so the card melts into the hand
+        // instead of pausing at full opacity and then disappearing.
+        FadeTransition fadeOut = new FadeTransition(Duration.millis(150), ghost);
         fadeOut.setFromValue(1.0);
         fadeOut.setToValue(0.0);
+        fadeOut.setDelay(flight.subtract(Duration.millis(150)));
 
-        SequentialTransition sequence = new SequentialTransition(fly, fadeOut);
-        sequence.setDelay(Duration.millis(delayMs));
-        sequence.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
-        sequence.play();
+        ParallelTransition fly = new ParallelTransition(move, scale, fadeIn, fadeOut);
+        fly.setDelay(Duration.millis(delayMs));
+        fly.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
+        fly.play();
     }
 
     private Button cardActionButton(String text, Runnable action, Supplier<Point2D> targetSupplier) {
@@ -606,28 +608,33 @@ public class MonopolyDealFxApplication extends Application {
         double startCenterX = start.getX() + sourceInScene.getWidth() / 2;
         double startCenterY = start.getY() + sourceInScene.getHeight() / 2;
 
-        TranslateTransition move = new TranslateTransition(Duration.millis(240), ghost);
+        Duration flight = Duration.millis(420);
+        Interpolator glide = Interpolator.SPLINE(0.3, 0.0, 0.2, 1.0);
+
+        TranslateTransition move = new TranslateTransition(flight, ghost);
         move.setByX(target.getX() - startCenterX);
         move.setByY(target.getY() - startCenterY);
-        move.setInterpolator(Interpolator.SPLINE(0.2, 0.85, 0.25, 1.0));
+        move.setInterpolator(glide);
 
-        ScaleTransition scale = new ScaleTransition(Duration.millis(240), ghost);
-        scale.setToX(0.40);
-        scale.setToY(0.40);
-        scale.setInterpolator(Interpolator.EASE_OUT);
+        ScaleTransition scale = new ScaleTransition(flight, ghost);
+        scale.setToX(0.42);
+        scale.setToY(0.42);
+        scale.setInterpolator(glide);
 
-        RotateTransition rotate = new RotateTransition(Duration.millis(240), ghost);
-        rotate.setByAngle(-10);
+        RotateTransition rotate = new RotateTransition(flight, ghost);
+        rotate.setByAngle(-8);
+        rotate.setInterpolator(glide);
 
-        ParallelTransition toss = new ParallelTransition(move, scale, rotate);
-
-        FadeTransition fade = new FadeTransition(Duration.millis(80), ghost);
+        // Fade overlaps the last stretch of the toss so the card settles onto the
+        // table in one continuous motion rather than stopping, then vanishing.
+        FadeTransition fade = new FadeTransition(Duration.millis(160), ghost);
         fade.setFromValue(1.0);
         fade.setToValue(0.0);
+        fade.setDelay(flight.subtract(Duration.millis(160)));
 
-        SequentialTransition sequence = new SequentialTransition(toss, fade);
-        sequence.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
-        sequence.play();
+        ParallelTransition toss = new ParallelTransition(move, scale, rotate, fade);
+        toss.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
+        toss.play();
     }
 
     private void refresh() {

@@ -82,6 +82,9 @@ public class TurnManager {
         Player current = game.getCurrentPlayer();
         current.removeFromHand(card);
         game.getDiscardPile().addLast(card);
+        if (current.getHandSize() <= MAX_HAND_SIZE) {
+            game.moveToNextPlayer();
+        }
     }
 
     public void endTurn(Game game) {
@@ -91,11 +94,7 @@ public class TurnManager {
         }
         if (game.getCurrentPlayer().getHandSize() > MAX_HAND_SIZE) {
             game.setTurnState(TurnState.DISCARD);
-            throw new IllegalStateException(
-                    "Must discard down to " +
-                            MAX_HAND_SIZE +
-                            " cards before ending turn"
-            );
+            return;
         }
         game.moveToNextPlayer();
     }
@@ -113,7 +112,6 @@ public class TurnManager {
         }
     }
 
-    //add testing context
     private void requireInProgress(Game game) {
         if (game.getGameState() != GameState.IN_PROGRESS) {
             throw new IllegalStateException("Game is not in progress");

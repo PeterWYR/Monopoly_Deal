@@ -117,7 +117,7 @@ class TurnManagerTest {
     }
 
     @Test
-    void shouldRejectEndTurnWhenHandExceedsSevenCards() {
+    void shouldTransitionToDiscardWhenHandExceedsSevenCards() {
         Game game = startedGame();
         TurnManager turnManager = new TurnManager();
         turnManager.drawForTurn(game);
@@ -126,12 +126,13 @@ class TurnManagerTest {
         game.getCurrentPlayer().draw(game.getDeck().draw());
         assertEquals(8, game.getCurrentPlayer().getHandSize());
 
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
+        turnManager.endTurn(game);
         assertEquals(TurnState.DISCARD, game.getTurnState());
+        assertEquals(game.getPlayers().get(0), game.getCurrentPlayer());
     }
 
     @Test
-    void shouldTransitionToDiscardPhaseWhenEndTurnRejected() {
+    void shouldTransitionToDiscardPhaseWhenEndTurnWithHandExceedingLimit() {
         Game game = startedGame();
         TurnManager turnManager = new TurnManager();
         turnManager.drawForTurn(game);
@@ -139,7 +140,7 @@ class TurnManagerTest {
 
         assertEquals(TurnState.ACTION, game.getTurnState());
 
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
+        turnManager.endTurn(game);
         assertEquals(TurnState.DISCARD, game.getTurnState());
     }
 
@@ -150,8 +151,8 @@ class TurnManagerTest {
         turnManager.drawForTurn(game);
         game.getCurrentPlayer().draw(game.getDeck().draw());
 
-        // Force into discard phase
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
+        turnManager.endTurn(game);
+        assertEquals(TurnState.DISCARD, game.getTurnState());
 
         Card toDiscard = game.getCurrentPlayer().getHand().getFirst();
         turnManager.discardCard(game, toDiscard);
@@ -161,22 +162,21 @@ class TurnManagerTest {
     }
 
     @Test
-    void shouldAllowEndTurnAfterDiscardingToSeven() {
+    void shouldAutoEndTurnAfterDiscardingToSeven() {
         Game game = startedGame();
         TurnManager turnManager = new TurnManager();
         turnManager.drawForTurn(game);
         game.getCurrentPlayer().draw(game.getDeck().draw());
 
-        // Force into discard phase
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
+        turnManager.endTurn(game);
+        assertEquals(TurnState.DISCARD, game.getTurnState());
 
-        // Discard one card to get back to 7
+        // Discard one card to get back to 7 — should auto-end the turn
         Card toDiscard = game.getCurrentPlayer().getHand().getFirst();
         turnManager.discardCard(game, toDiscard);
 
-        // Now ending turn should succeed
-        turnManager.endTurn(game);
         assertEquals(game.getPlayers().get(1), game.getCurrentPlayer());
+        assertEquals(TurnState.DRAW, game.getTurnState());
     }
 
     @Test
@@ -190,7 +190,7 @@ class TurnManagerTest {
     }
 
     @Test
-    void shouldStillRejectEndTurnIfHandStillTooLargeAfterPartialDiscard() {
+    void shouldStayInDiscardUntilHandReachesMaxAfterPartialDiscards() {
         Game game = startedGame();
         TurnManager turnManager = new TurnManager();
         turnManager.drawForTurn(game);
@@ -201,20 +201,17 @@ class TurnManagerTest {
         assertEquals(9, game.getCurrentPlayer().getHandSize());
 
         // Enter discard phase
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
+        turnManager.endTurn(game);
 
-        // Discard once (9 → 8), still above 7
+        // Discard once (9 → 8), still above 7, turn should NOT end
         turnManager.discardCard(game, game.getCurrentPlayer().getHand().getFirst());
         assertEquals(8, game.getCurrentPlayer().getHandSize());
+        assertEquals(TurnState.DISCARD, game.getTurnState());
 
-        // Should still reject
-        assertThrows(IllegalStateException.class, () -> turnManager.endTurn(game));
-
-        // Discard again (8 → 7), now OK
+        // Discard again (8 → 7), now turn should auto-end
         turnManager.discardCard(game, game.getCurrentPlayer().getHand().getFirst());
         assertEquals(7, game.getCurrentPlayer().getHandSize());
-
-        turnManager.endTurn(game);
+        assertEquals(TurnState.DRAW, game.getTurnState());
         assertEquals(game.getPlayers().get(1), game.getCurrentPlayer());
     }
 

@@ -170,6 +170,7 @@ public class GameFacade {
                 "SLY_DEAL_PLAYED",
                 currentPlayer.getName() + " stole property from " + target.getName()));
     }
+
     public void playForcedDeal(ActionCard actionCard, Player target,
                                Card currentPlayerProperty, PropertyColor targetDestinationColor,
                                Card targetProperty, PropertyColor currentPlayerDestinationColor) {
@@ -246,8 +247,6 @@ public class GameFacade {
         cancelWithJustSayNo(List.of(rentCard, doubleRentCard), responder, justSayNoCard, 2);
     }
 
-
-
     public void playRent(ActionCard rentCard, PropertyColor color, Player target, List<Card> paymentCards) {
         requireActionPhase();
         Objects.requireNonNull(rentCard, "rentCard");
@@ -321,17 +320,21 @@ public class GameFacade {
 
     public void endTurn() {
         turnManager.endTurn(game);
-        eventPublisher.publish(new GameEvent("TURN_ENDED", "Next player: " + game.getCurrentPlayer().getName()));
+        if (game.getTurnState() == TurnState.DRAW) {
+            eventPublisher.publish(new GameEvent("TURN_ENDED", "Next player: " + game.getCurrentPlayer().getName()));
+        }
     }
-
 
     public void discardCard(Card card) {
         Objects.requireNonNull(card, "card");
-        Player currentPlayer = requireCurrentPlayerHas(card);
+        Player discardingPlayer = requireCurrentPlayerHas(card);
         turnManager.discardCard(game, card);
         eventPublisher.publish(new GameEvent(
                 "CARD_DISCARDED",
-                currentPlayer.getName() + " discarded " + card.getName()));
+                discardingPlayer.getName() + " discarded " + card.getName()));
+        if (game.getTurnState() == TurnState.DRAW) {
+            eventPublisher.publish(new GameEvent("TURN_ENDED", "Next player: " + game.getCurrentPlayer().getName()));
+        }
     }
 
     private void requireActionPhase() {
@@ -358,7 +361,6 @@ public class GameFacade {
         }
         throw new IllegalArgumentException("Only property and wild property cards can be played as properties");
     }
-
 
     private void requirePlayerInGame(Player player) {
         if (!game.getPlayers().contains(player)) {
@@ -390,6 +392,7 @@ public class GameFacade {
                 eventType,
                 currentPlayer.getName() + " played " + improvementCard.getName() + " on " + color));
     }
+
     private void cancelWithJustSayNo(List<ActionCard> canceledActionCards,
                                      Player responder, ActionCard justSayNoCard, int actionCount) {
         Player currentPlayer = game.getCurrentPlayer();
@@ -440,5 +443,4 @@ public class GameFacade {
             eventPublisher.publish(new GameEvent("GAME_FINISHED", player.getName() + " won the game"));
         }
     }
-
-  }
+}
