@@ -527,7 +527,68 @@ final class GuiStyles {
                 -fx-border-width: 0 0 0 3;
                 """);
     }
+    static void applyPropertySetTile(Region tile, PropertyColor color, boolean complete, boolean mini) {
+        String c = propertyColor(color);
+        tile.setStyle("""
+                -fx-min-width: %1$s; -fx-pref-width: %1$s; -fx-max-width: %1$s;
+                -fx-min-height: %2$s; -fx-pref-height: %2$s;
+                -fx-background-radius: 9;
+                -fx-border-radius: 9;
+                -fx-border-width: %3$s;
+                -fx-border-color: %4$s;
+                -fx-background-color:
+                    linear-gradient(to bottom right, derive(%5$s, 24%%), %5$s 55%%, derive(%5$s, -16%%));
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.40), 8, 0, 0, 3)%6$s;
+                -fx-padding: 5 4 5 4;
+                -fx-alignment: center;
+                """.formatted(
+                mini ? "56" : "72",
+                mini ? "72" : "94",
+                complete ? "2.4" : "1",
+                complete ? "#ffd54a" : "rgba(255,255,255,0.28)",
+                c,
+                complete ? ", dropshadow(gaussian, rgba(255,213,74,0.50), 16, 0, 0, 0)" : ""));
+    }
 
+    static void applyTileColorName(Label label, boolean mini) {
+        label.setStyle("""
+                -fx-text-fill: white;
+                -fx-font-size: %s;
+                -fx-font-weight: 900;
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 0, 1);
+                """.formatted(mini ? "9" : "10"));
+    }
+
+    static void applyTileCount(Label label, boolean mini) {
+        label.setStyle("""
+                -fx-text-fill: white;
+                -fx-font-size: %s;
+                -fx-font-weight: 900;
+                -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 0, 1);
+                """.formatted(mini ? "15" : "20"));
+    }
+
+    static void applyTileBadge(Label label, boolean mini) {
+        label.setStyle("-fx-font-size: %s; -fx-text-fill: #fff4d6;".formatted(mini ? "10" : "12"));
+    }
+
+    static void applyTableCaption(Label label) {
+        label.setStyle("""
+                -fx-font-size: 11;
+                -fx-font-weight: 900;
+                -fx-text-fill: rgba(255,217,140,0.78);
+                -fx-padding: 0 0 2 2;
+                """);
+    }
+
+    static void applyTableDivider(Region region) {
+        region.setStyle("""
+                -fx-min-height: 1;
+                -fx-pref-height: 1;
+                -fx-background-color:
+                    linear-gradient(to right, transparent, rgba(255,217,140,0.35) 20%, rgba(255,217,140,0.35) 80%, transparent);
+                """);
+    }
     static void applyPropertyChip(Label label, String color) {
         label.setStyle("""
                 -fx-padding: 7 10;

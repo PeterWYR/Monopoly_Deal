@@ -9,9 +9,19 @@ import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.network.client.NetworkGameController;
 import javafx.application.Application;
 import com.monopolydeal.network.server.GameServer;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.RotateTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -19,11 +29,17 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.Duration;
+
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import java.util.List;
 import java.util.Objects;
@@ -34,6 +50,10 @@ public class MonopolyDealFxApplication extends Application {
     private GameController gameController;
     private GameController localController;
     private GameServer hostedServer;
+    private Pane animationOverlay;
+    private StackPane boardArea;
+    private Region discardPile;
+    private Region deckPile;
     private GuiActionHandler actionHandler;
     private BorderPane root;
     private VBox eventLog;
@@ -81,7 +101,10 @@ public class MonopolyDealFxApplication extends Application {
         root = new BorderPane();
 
         GuiStyles.applyRoot(root);
-        Scene scene = new Scene(root, 1280, 820);
+        animationOverlay = new Pane();
+        animationOverlay.setMouseTransparent(true);
+        StackPane sceneRoot = new StackPane(root, animationOverlay);
+        Scene scene = new Scene(sceneRoot, 1280, 820);
 
         stage.setTitle("Monopoly Deal");
         stage.setMinWidth(1100);
@@ -279,12 +302,14 @@ public class MonopolyDealFxApplication extends Application {
         VBox deckCounter = new VBox(0, deckCountLabel, counterCaption("DECK"));
         deckCounter.setAlignment(Pos.CENTER);
         GuiStyles.applyDeckCounter(deckCounter);
+        deckPile = deckCounter;
 
         discardCountLabel = new Label("0");
         GuiStyles.applyCounterValue(discardCountLabel);
         VBox discardCounter = new VBox(0, discardCountLabel, counterCaption("DISCARD"));
         discardCounter.setAlignment(Pos.CENTER);
         GuiStyles.applyDiscardCounter(discardCounter);
+        discardPile = discardCounter;
 
         HBox countersRow = new HBox(12, deckCounter, discardCounter);
         countersRow.setAlignment(Pos.CENTER_LEFT);
@@ -313,6 +338,7 @@ public class MonopolyDealFxApplication extends Application {
 
         ScrollPane scrollPane = new ScrollPane(playerBlocksPanel);
         scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         GuiStyles.applyBoardScrollPane(scrollPane);
@@ -320,6 +346,7 @@ public class MonopolyDealFxApplication extends Application {
         StackPane board = new StackPane(scrollPane, buildVictoryBroadcast());
         GuiStyles.applyBoardArea(board);
         StackPane.setAlignment(scrollPane, Pos.TOP_CENTER);
+        boardArea = board;
         return board;
     }
 
@@ -344,7 +371,9 @@ public class MonopolyDealFxApplication extends Application {
     private VBox buildEventPanel() {
         VBox wrapper = new VBox(14);
         GuiStyles.applyEventPanel(wrapper);
-        wrapper.setPrefWidth(320);
+        wrapper.setPrefWidth(230);
+        wrapper.setMinWidth(200);
+        wrapper.setMaxWidth(250);
 
         Label title = GameTableRenderer.sectionTitle("Events");
         eventLog = new VBox(8);
@@ -369,11 +398,11 @@ public class MonopolyDealFxApplication extends Application {
         handHintLabel.setWrapText(true);
         GuiStyles.applyHandHint(handHintLabel);
 
-        drawButton = actionButton("Draw", actionHandler::drawForCurrentPlayer);
-        bankButton = actionButton("Bank", actionHandler::bankSelectedCard);
-        propertyButton = actionButton("Property", actionHandler::playSelectedProperty);
-        actionButton = actionButton("Action", actionHandler::playSelectedSimpleAction);
-        discardButton = actionButton("Discard", actionHandler::discardSelectedCard);
+        drawButton = drawActionButton("Draw");
+        bankButton = cardActionButton("Bank", actionHandler::bankSelectedCard, this::tableTargetScene);
+        propertyButton = cardActionButton("Property", actionHandler::playSelectedProperty, this::tableTargetScene);
+        actionButton = cardActionButton("Action", actionHandler::playSelectedSimpleAction, this::tableTargetScene);
+        discardButton = cardActionButton("Discard", actionHandler::discardSelectedCard, this::discardTargetScene);
         endTurnButton = actionButton("End Turn", actionHandler::endTurn);
         actions.getChildren().addAll(drawButton, bankButton, propertyButton, actionButton, discardButton, endTurnButton);
 
@@ -398,6 +427,209 @@ public class MonopolyDealFxApplication extends Application {
         GuiStyles.applyActionButton(button);
         button.setOnAction(event -> runSafely(action));
         return button;
+    }
+
+    private Button drawActionButton(String text) {
+        Button button = new Button(text);
+        GuiStyles.applyActionButton(button);
+        button.setOnAction(event -> runDrawAction());
+        return button;
+    }
+
+    private void runDrawAction() {
+        Game game = game();
+        Player drawer = game == null ? null : game.getCurrentPlayer();
+        Set<String> before = drawer == null
+                ? Set.of()
+                : drawer.getHand().stream().map(Card::getCardId).collect(Collectors.toSet());
+        Bounds source = deckSourceBounds();
+        try {
+            actionHandler.drawForCurrentPlayer();
+        } catch (RuntimeException exception) {
+            GuiDialogs.showError(exception.getMessage());
+            refresh();
+            return;
+        }
+        if (drawer != null && source != null) {
+            List<Card> drawn = drawer.getHand().stream()
+                    .filter(card -> !before.contains(card.getCardId()))
+                    .toList();
+            animateDrawCards(drawn, source);
+        }
+    }
+
+    private Bounds deckSourceBounds() {
+        if (deckPile == null || deckPile.getScene() == null || deckPile.getWidth() <= 0) {
+            return null;
+        }
+        return deckPile.localToScene(deckPile.getBoundsInLocal());
+    }
+
+    private Point2D handTargetScene() {
+        if (handPane == null || handPane.getScene() == null || handPane.getWidth() <= 0) {
+            return null;
+        }
+        Bounds bounds = handPane.getBoundsInLocal();
+        return handPane.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
+    private void animateDrawCards(List<Card> cards, Bounds deckInScene) {
+        if (animationOverlay == null || cards.isEmpty()) {
+            return;
+        }
+        Point2D handCenter = handTargetScene();
+        if (handCenter == null) {
+            return;
+        }
+        int count = cards.size();
+        for (int index = 0; index < count; index++) {
+            double spreadX = (index - (count - 1) / 2.0) * 30;
+            animateDrawCard(cards.get(index), deckInScene, handCenter, index * 80, spreadX);
+        }
+    }
+
+    private void animateDrawCard(Card card, Bounds deckInScene, Point2D handCenterScene,
+                                 double delayMs, double spreadX) {
+        StackPane ghost = GameTableRenderer.flyingCardView(card);
+        ghost.setMouseTransparent(true);
+        ghost.setManaged(false);
+        ghost.setOpacity(0);
+        double cardWidth = 120;
+        double cardHeight = 160;
+        ghost.resize(cardWidth, cardHeight);
+
+        Point2D deckTopLeft = animationOverlay.sceneToLocal(deckInScene.getMinX(), deckInScene.getMinY());
+        double deckCenterX = deckTopLeft.getX() + deckInScene.getWidth() / 2;
+        double deckCenterY = deckTopLeft.getY() + deckInScene.getHeight() / 2;
+        ghost.setLayoutX(deckCenterX - cardWidth / 2);
+        ghost.setLayoutY(deckCenterY - cardHeight / 2);
+        ghost.setScaleX(0.45);
+        ghost.setScaleY(0.45);
+        animationOverlay.getChildren().add(ghost);
+
+        Point2D handLocal = animationOverlay.sceneToLocal(handCenterScene);
+
+        TranslateTransition move = new TranslateTransition(Duration.millis(280), ghost);
+        move.setByX(handLocal.getX() + spreadX - deckCenterX);
+        move.setByY(handLocal.getY() - deckCenterY);
+        move.setInterpolator(Interpolator.SPLINE(0.25, 0.9, 0.3, 1.0));
+
+        ScaleTransition scale = new ScaleTransition(Duration.millis(280), ghost);
+        scale.setToX(1.0);
+        scale.setToY(1.0);
+        scale.setInterpolator(Interpolator.EASE_OUT);
+
+        FadeTransition fadeIn = new FadeTransition(Duration.millis(90), ghost);
+        fadeIn.setFromValue(0.0);
+        fadeIn.setToValue(1.0);
+
+        ParallelTransition fly = new ParallelTransition(move, scale, fadeIn);
+
+        FadeTransition fadeOut = new FadeTransition(Duration.millis(70), ghost);
+        fadeOut.setFromValue(1.0);
+        fadeOut.setToValue(0.0);
+
+        SequentialTransition sequence = new SequentialTransition(fly, fadeOut);
+        sequence.setDelay(Duration.millis(delayMs));
+        sequence.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
+        sequence.play();
+    }
+
+    private Button cardActionButton(String text, Runnable action, Supplier<Point2D> targetSupplier) {
+        Button button = new Button(text);
+        GuiStyles.applyActionButton(button);
+        button.setOnAction(event -> runCardAction(action, targetSupplier));
+        return button;
+    }
+
+    private void runCardAction(Runnable action, Supplier<Point2D> targetSupplier) {
+        Card card = selectedCard;
+        Bounds source = handCardBounds(card);
+        try {
+            action.run();
+        } catch (RuntimeException exception) {
+            GuiDialogs.showError(exception.getMessage());
+            refresh();
+            return;
+        }
+        if (card != null && source != null) {
+            Point2D target = targetSupplier.get();
+            if (target != null) {
+                animateCard(card, source, target);
+            }
+        }
+    }
+
+    private Point2D tableTargetScene() {
+        if (boardArea == null || boardArea.getScene() == null || boardArea.getWidth() <= 0) {
+            return null;
+        }
+        Bounds bounds = boardArea.getBoundsInLocal();
+        return boardArea.localToScene(
+                bounds.getCenterX(),
+                bounds.getMinY() + bounds.getHeight() * 0.62);
+    }
+
+    private Point2D discardTargetScene() {
+        if (discardPile == null || discardPile.getScene() == null || discardPile.getWidth() <= 0) {
+            return null;
+        }
+        Bounds bounds = discardPile.getBoundsInLocal();
+        return discardPile.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
+    private Bounds handCardBounds(Card card) {
+        if (card == null || handPane == null) {
+            return null;
+        }
+        for (Node node : handPane.getChildren()) {
+            if (card.equals(node.getUserData())) {
+                return node.localToScene(node.getBoundsInLocal());
+            }
+        }
+        return null;
+    }
+
+    private void animateCard(Card card, Bounds sourceInScene, Point2D targetInScene) {
+        if (animationOverlay == null) {
+            return;
+        }
+        StackPane ghost = GameTableRenderer.flyingCardView(card);
+        ghost.setMouseTransparent(true);
+        ghost.setManaged(false);
+        ghost.resize(sourceInScene.getWidth(), sourceInScene.getHeight());
+
+        Point2D start = animationOverlay.sceneToLocal(sourceInScene.getMinX(), sourceInScene.getMinY());
+        ghost.setLayoutX(start.getX());
+        ghost.setLayoutY(start.getY());
+        animationOverlay.getChildren().add(ghost);
+
+        Point2D target = animationOverlay.sceneToLocal(targetInScene);
+        double startCenterX = start.getX() + sourceInScene.getWidth() / 2;
+        double startCenterY = start.getY() + sourceInScene.getHeight() / 2;
+
+        TranslateTransition move = new TranslateTransition(Duration.millis(240), ghost);
+        move.setByX(target.getX() - startCenterX);
+        move.setByY(target.getY() - startCenterY);
+        move.setInterpolator(Interpolator.SPLINE(0.2, 0.85, 0.25, 1.0));
+
+        ScaleTransition scale = new ScaleTransition(Duration.millis(240), ghost);
+        scale.setToX(0.40);
+        scale.setToY(0.40);
+        scale.setInterpolator(Interpolator.EASE_OUT);
+
+        RotateTransition rotate = new RotateTransition(Duration.millis(240), ghost);
+        rotate.setByAngle(-10);
+
+        ParallelTransition toss = new ParallelTransition(move, scale, rotate);
+
+        FadeTransition fade = new FadeTransition(Duration.millis(80), ghost);
+        fade.setFromValue(1.0);
+        fade.setToValue(0.0);
+
+        SequentialTransition sequence = new SequentialTransition(toss, fade);
+        sequence.setOnFinished(event -> animationOverlay.getChildren().remove(ghost));
+        sequence.play();
     }
 
     private void refresh() {

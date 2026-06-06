@@ -4,6 +4,7 @@ import com.monopolydeal.domain.Game;
 import com.monopolydeal.domain.card.ActionCard;
 import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
+import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -17,29 +18,44 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 final class GameTableRenderer {
-    private static final int[] DENOMINATIONS = {10, 5, 4, 3, 2, 1};
 
     private GameTableRenderer() {
     }
 
     static void renderPlayerBlocks(VBox container, Game game, Player selfPlayer) {
         container.getChildren().clear();
+        container.setFillWidth(true);
         Player active = game.getCurrentPlayer();
-        if (selfPlayer != null) {
-            container.getChildren().add(playerBlock(selfPlayer, true, selfPlayer == active));
-        }
+        FlowPane opponentRow = new FlowPane(16, 16);
+        opponentRow.setAlignment(Pos.TOP_CENTER);
         for (Player player : game.getPlayers()) {
             if (player == selfPlayer) {
                 continue;
             }
-            container.getChildren().add(playerBlock(player, false, player == active));
+            opponentRow.getChildren().add(opponentPanel(player, player == active));
+        }
+
+        Label opponentsCaption = new Label("OPPONENTS");
+        GuiStyles.applyTableCaption(opponentsCaption);
+        VBox opponentsArea = new VBox(6, opponentsCaption, opponentRow);
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        spacer.setMinHeight(12);
+
+        container.getChildren().addAll(opponentsArea, spacer);
+
+        if (selfPlayer != null) {
+            Region divider = new Region();
+            GuiStyles.applyTableDivider(divider);
+            Label selfCaption = new Label("YOUR TABLEAU — " + selfPlayer.getName().toUpperCase());
+            GuiStyles.applyTableCaption(selfCaption);
+            container.getChildren().addAll(divider, selfCaption, selfPanel(selfPlayer, selfPlayer == active));
         }
     }
 
@@ -47,10 +63,18 @@ final class GameTableRenderer {
         handPane.getChildren().clear();
         for (Card card : player.getHand()) {
             StackPane view = cardView(card);
+            view.setUserData(card);
             GuiStyles.applyCard(view, card, false, true, java.util.Objects.equals(card, selectedCard));
             view.setOnMouseClicked(event -> onSelect.accept(card));
             handPane.getChildren().add(view);
         }
+    }
+
+    /**
+     * A full-size, non-interactive copy of a card, used for the "play to table" toss animation.
+     */
+    static StackPane flyingCardView(Card card) {
+        return cardView(card, false);
     }
 
     static Label sectionTitle(String text) {
@@ -59,79 +83,70 @@ final class GameTableRenderer {
         return label;
     }
 
-    private static VBox playerBlock(Player player, boolean self, boolean active) {
-        VBox block = new VBox(12);
-        GuiStyles.applyPlayerBlock(block, self, active);
+// --- Player panels -----------------------------------------------------
 
-        block.getChildren().addAll(
-                playerHeaderRow(player),
-                bankRow(player),
-                propertiesRow(player));
-        return block;
+    private static VBox opponentPanel(Player player, boolean active) {
+        VBox panel = new VBox(8);
+        GuiStyles.applyPlayerBlock(panel, false, active);
+        panel.setMinWidth(280);
+        panel.setMaxWidth(360);
+        panel.getChildren().addAll(
+                headerRow(player, active),
+                statPills(player),
+                propertyTiles(player, true));
+        return panel;
     }
 
-    private static HBox playerHeaderRow(Player player) {
+    private static VBox selfPanel(Player player, boolean active) {
+        VBox panel = new VBox(12);
+        GuiStyles.applyPlayerBlock(panel, true, active);
+        panel.setMaxWidth(940);
+        panel.getChildren().addAll(
+                headerRow(player, active),
+                statPills(player),
+                propertyTiles(player, false));
+        return panel;
+    }
+
+    private static HBox headerRow(Player player, boolean active) {
         Label avatar = new Label(player.getName().substring(0, 1).toUpperCase());
-        avatar.setMinWidth(34);
-        avatar.setMinHeight(34);
+        avatar.setMinSize(34, 34);
         avatar.setAlignment(Pos.CENTER);
         GuiStyles.applyAvatar(avatar);
 
         Label name = new Label(player.getName());
         GuiStyles.applyOpponentPlayerName(name);
 
-        Label hand = new Label("Hand: " + player.getHandSize());
-        GuiStyles.applyHandCountPill(hand);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox row = new HBox(10, avatar, name, spacer, hand);
+        HBox row = new HBox(10, avatar, name);
         row.setAlignment(Pos.CENTER_LEFT);
-        return row;
-    }
-
-    private static HBox bankRow(Player player) {
-        VBox totalColumn = new VBox(2);
-        totalColumn.setAlignment(Pos.CENTER);
-        totalColumn.setMinWidth(88);
-        Label total = new Label(totalValue(player.getBank()) + "M");
-        GuiStyles.applyBankTotal(total);
-        Label totalLabel = new Label("BANK");
-        GuiStyles.applyCounterLabel(totalLabel);
-        totalColumn.getChildren().addAll(total, totalLabel);
-
-        Map<Integer, Long> bankCounts = player.getBank().stream()
-                .collect(Collectors.groupingBy(Card::getMonetaryValue, Collectors.counting()));
-
-        FlowPane chipsFlow = new FlowPane(8, 8);
-        chipsFlow.setAlignment(Pos.CENTER_LEFT);
-        for (int value : DENOMINATIONS) {
-            int count = bankCounts.getOrDefault(value, 0L).intValue();
-            chipsFlow.getChildren().add(denominationChip(value, count));
+        if (active) {
+            Label turn = new Label("● TURN");
+            GuiStyles.applyStatusPill(turn);
+            row.getChildren().add(turn);
         }
-
-        HBox row = new HBox(14, totalColumn, chipsFlow);
-        row.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(chipsFlow, Priority.ALWAYS);
         return row;
     }
 
-    private static StackPane denominationChip(int value, int count) {
-        boolean has = count > 0;
-        Label face = new Label(value + "M");
-        GuiStyles.applyDenominationFace(face, has);
-        Label countLabel = new Label(String.valueOf(count));
-        GuiStyles.applyDenominationCount(countLabel, has);
-        VBox content = new VBox(0, face, countLabel);
-        content.setAlignment(Pos.CENTER);
-        StackPane chip = new StackPane(content);
-        GuiStyles.applyDenominationChip(chip, has);
-        return chip;
+    private static HBox statPills(Player player) {
+        long completeSets = player.getBoardState().getAllProperties().keySet().stream()
+                .filter(color -> player.getBoardState().isCompleteSet(color))
+                .count();
+        HBox row = new HBox(8,
+                pill("✋ " + player.getHandSize()),
+                pill("🏦 " + totalValue(player.getBank()) + "M"),
+                pill("🏠 " + completeSets + "/3 sets"));
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
-    private static FlowPane propertiesRow(Player player) {
-        FlowPane flow = new FlowPane(10, 8);
+    private static Label pill(String text) {
+        Label label = new Label(text);
+        GuiStyles.applyStatusPill(label);
+        return label;
+    }
+
+    private static FlowPane propertyTiles(Player player, boolean mini) {
+        FlowPane flow = new FlowPane(mini ? 8 : 10, mini ? 8 : 10);
         flow.setAlignment(Pos.CENTER_LEFT);
         Map<PropertyColor, List<Card>> properties = player.getBoardState().getAllProperties();
         Map<PropertyColor, List<ActionCard>> improvements = player.getBoardState().getAllImprovements();
@@ -143,39 +158,66 @@ final class GameTableRenderer {
                 continue;
             }
             any = true;
-            flow.getChildren().add(propertySetGroup(player, color, cards,
-                    improvements.getOrDefault(color, List.of())));
+            flow.getChildren().add(propertySetTile(player, color, cards,
+                    improvements.getOrDefault(color, List.of()), mini));
         }
         if (!any) {
-            Label empty = new Label("No properties");
+            Label empty = new Label("No properties yet");
             GuiStyles.applyOpponentEmptyLabel(empty);
             flow.getChildren().add(empty);
         }
         return flow;
     }
 
-    private static HBox propertySetGroup(Player player, PropertyColor color,
-                                         List<Card> cards, List<ActionCard> improvements) {
+    private static VBox propertySetTile(Player player, PropertyColor color,
+                                        List<Card> cards, List<ActionCard> improvements, boolean mini) {
         boolean complete = player.getBoardState().isCompleteSet(color);
 
-        Label chip = new Label(color.name().replace('_', ' ')
-                + "  " + cards.size() + "/" + color.getSetSize()
-                + (complete ? "  ✓" : ""));
-        GuiStyles.applyPropertyChip(chip, GuiStyles.propertyColor(color));
+        VBox tile = new VBox(1);
+        tile.setAlignment(Pos.CENTER);
+        GuiStyles.applyPropertySetTile(tile, color, complete, mini);
 
-        FlowPane mini = new FlowPane(4, 4);
-        for (Card card : cards) {
-            mini.getChildren().add(cardView(card, true));
+        Label name = new Label(shortColor(color));
+        GuiStyles.applyTileColorName(name, mini);
+
+        Label count = new Label(cards.size() + "/" + color.getSetSize());
+        GuiStyles.applyTileCount(count, mini);
+
+        tile.getChildren().addAll(name, count);
+
+        if (!improvements.isEmpty()) {
+            StringBuilder badges = new StringBuilder();
+            for (ActionCard improvement : improvements) {
+                badges.append(improvement.getActionType() == ActionType.HOTEL ? "🏨" : "🏠");
+            }
+            Label improvementLabel = new Label(badges.toString());
+            GuiStyles.applyTileBadge(improvementLabel, mini);
+            tile.getChildren().add(improvementLabel);
         }
-        for (ActionCard improvement : improvements) {
-            mini.getChildren().add(cardView(improvement, true));
+        if (complete) {
+            Label check = new Label("✓ SET");
+            GuiStyles.applyTileBadge(check, mini);
+            tile.getChildren().add(check);
         }
-        HBox group = new HBox(8, chip, mini);
-        group.setAlignment(Pos.CENTER_LEFT);
-        group.setPadding(new Insets(2, 8, 2, 4));
-        return group;
+        return tile;
     }
 
+    private static String shortColor(PropertyColor color) {
+        return switch (color) {
+            case BROWN -> "BROWN";
+            case LIGHT_BLUE -> "LT BLUE";
+            case PINK -> "PINK";
+            case ORANGE -> "ORANGE";
+            case RED -> "RED";
+            case YELLOW -> "YELLOW";
+            case GREEN -> "GREEN";
+            case DARK_BLUE -> "DK BLUE";
+            case RAILROAD -> "RAIL";
+            case UTILITY -> "UTIL";
+        };
+    }
+
+    // --- Card views (hand) -------------------------------------------------
     private static StackPane cardView(Card card) {
         return cardView(card, false);
     }
