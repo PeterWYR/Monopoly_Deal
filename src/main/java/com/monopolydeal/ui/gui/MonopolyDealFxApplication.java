@@ -8,6 +8,7 @@ import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 import com.monopolydeal.network.client.NetworkGameController;
 import javafx.application.Application;
+import com.monopolydeal.network.server.GameServer;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -32,6 +33,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private GameController gameController;
     private GameController localController;
+    private GameServer hostedServer;
     private GuiActionHandler actionHandler;
     private BorderPane root;
     private VBox eventLog;
@@ -91,6 +93,7 @@ public class MonopolyDealFxApplication extends Application {
 
     private void showStartScreen() {
         gameTableBuilt = false;
+        stopHostedServer();
         root.setCenter(GuiStartScreen.create(
                 names -> {
                     if (gameController instanceof NetworkGameController) {
@@ -103,11 +106,37 @@ public class MonopolyDealFxApplication extends Application {
                     log("Game started with " + names.size() + " players.");
                     showGameTable();
                 },
-                (server, name) -> networkJoin(server, name)));
+                (server, name) -> networkJoin(server, name),
+                (port, name) -> networkHost(port, name)));
         root.setTop(null);
         root.setLeft(null);
         root.setRight(null);
         root.setBottom(null);
+    }
+
+    private void networkHost(int port, String name) {
+        stopHostedServer();
+        GameServer server = new GameServer(port);
+        try {
+            server.start();
+        } catch (Exception e) {
+            GuiDialogs.showError("Failed to host on port " + port + ": " + e.getMessage());
+            return;
+        }
+        hostedServer = server;
+        log("Hosting room on port " + port + ".");
+        networkJoin("localhost:" + port, name);
+    }
+
+    private void stopHostedServer() {
+        if (hostedServer != null) {
+            try {
+                hostedServer.stop();
+            } catch (Exception ignored) {
+                // best-effort shutdown
+            }
+            hostedServer = null;
+        }
     }
 
     private void networkJoin(String server, String name) {
@@ -589,6 +618,8 @@ public class MonopolyDealFxApplication extends Application {
         Label status = new Label("Connected as " + (myName != null ? myName : "..."));
         status.setStyle("-fx-font-size: 16; -fx-text-fill: #4ecdc4;");
 
+        VBox hostInfo = buildHostInfo();
+
         VBox playerList = new VBox(8);
         playerList.setPadding(new Insets(12, 0, 12, 0));
 
@@ -621,9 +652,38 @@ public class MonopolyDealFxApplication extends Application {
 
         HBox buttons = new HBox(12, startButton, disconnectButton);
 
-        VBox content = new VBox(22, title, status, playerList, buttons);
+        VBox content = new VBox(22);
+        content.getChildren().add(title);
+        content.getChildren().add(status);
+        if (hostInfo != null) {
+            content.getChildren().add(hostInfo);
+        }
+        content.getChildren().addAll(playerList, buttons);
         content.setMaxWidth(560);
         panel.getChildren().add(content);
         return panel;
+    }
+    private VBox buildHostInfo() {
+        if (hostedServer == null) {
+            return null;
+        }
+        VBox box = new VBox(6);
+        Label title = new Label("You are hosting — others can join at:");
+        title.setStyle("-fx-font-size: 14; -fx-font-weight: 900; -fx-text-fill: #f0c040;");
+        box.getChildren().add(title);
+        for (String address : hostedServer.getConnectAddresses()) {
+            Label addressLabel = new Label("    " + address);
+            addressLabel.setStyle("""
+                    -fx-font-size: 16;
+                    -fx-font-weight: 800;
+                    -fx-text-fill: #fff4d6;
+                    -fx-font-family: 'Menlo', 'Consolas', monospace;
+                    """);
+            box.getChildren().add(addressLabel);
+        }
+        Label hint = new Label("Share a host:port address with players on the same network.");
+        hint.setStyle("-fx-font-size: 12; -fx-text-fill: rgba(255,255,255,0.55);");
+        box.getChildren().add(hint);
+        return box;
     }
 }

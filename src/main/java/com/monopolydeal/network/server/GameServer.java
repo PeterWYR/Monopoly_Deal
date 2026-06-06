@@ -75,6 +75,19 @@ public class GameServer {
         return port;
     }
 
+    /**
+     * Addresses (host:port) other players can use to connect, with LAN IPs first
+     * and localhost last. Useful for displaying connection info when hosting in-app.
+     */
+    public List<String> getConnectAddresses() {
+        List<String> addresses = new ArrayList<>();
+        for (String ip : getLanIpAddresses()) {
+            addresses.add(ip + ":" + port);
+        }
+        addresses.add("localhost:" + port);
+        return addresses;
+    }
+
     public Server getServer() {
         return server;
     }
