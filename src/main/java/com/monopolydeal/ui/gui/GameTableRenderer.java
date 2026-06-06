@@ -6,6 +6,7 @@ import com.monopolydeal.domain.card.Card;
 import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.value.ActionType;
 import com.monopolydeal.domain.value.PropertyColor;
+import javafx.scene.CacheHint;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
@@ -71,10 +72,14 @@ final class GameTableRenderer {
     }
 
     /**
-     * A full-size, non-interactive copy of a card, used for the "play to table" toss animation.
+     * A full-size, non-interactive copy of a card, used for the play/draw/discard animations.
      */
     static StackPane flyingCardView(Card card) {
-        return cardView(card, false);
+        StackPane view = cardView(card, false);
+        // Rasterize once and transform the bitmap so high-res card images stay smooth while moving.
+        view.setCache(true);
+        view.setCacheHint(CacheHint.SPEED);
+        return view;
     }
 
     static Label sectionTitle(String text) {

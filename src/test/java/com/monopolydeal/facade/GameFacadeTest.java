@@ -245,13 +245,13 @@ class GameFacadeTest {
         ActionCard utilityHouse = new ActionCard("House", 3, ActionType.HOUSE);
         currentPlayer.draw(railroadHouse);
         currentPlayer.draw(utilityHouse);
-        currentPlayer.receivePropertyPayment(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Reading Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Pennsylvania Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Fenchurch St Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("B&O Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Liverpool St Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Short Line", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
         currentPlayer.receivePropertyPayment(new PropertyCard("Electric Company", 2, PropertyColor.UTILITY),
                 PropertyColor.UTILITY);
@@ -449,7 +449,6 @@ class GameFacadeTest {
         assertEquals(0, game.getActionsPlayedThisTurn());
     }
 
-
     @Test
     void shouldPlaySlyDealAndStealPropertyFromTarget() {
         List<GameEvent> events = new ArrayList<>();
@@ -555,6 +554,7 @@ class GameFacadeTest {
         assertEquals(currentPlayer, game.getWinner());
         assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(finalUtility));
     }
+
     @Test
     void shouldPlayForcedDealAndExchangePropertiesWithTarget() {
         List<GameEvent> events = new ArrayList<>();
@@ -776,7 +776,6 @@ class GameFacadeTest {
         assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(first));
         assertTrue(currentPlayer.getBoardState().getProperties(PropertyColor.UTILITY).contains(second));
     }
-
 
     @Test
     void shouldPlayRentAndCollectCalculatedPaymentFromTarget() {

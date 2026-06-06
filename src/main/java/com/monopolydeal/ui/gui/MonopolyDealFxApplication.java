@@ -54,6 +54,8 @@ public class MonopolyDealFxApplication extends Application {
     private StackPane boardArea;
     private Region discardPile;
     private Region deckPile;
+    private String lastHandOwner;
+    private Set<String> lastHandIds = Set.of();
     private GuiActionHandler actionHandler;
     private BorderPane root;
     private VBox eventLog;
@@ -398,7 +400,7 @@ public class MonopolyDealFxApplication extends Application {
         handHintLabel.setWrapText(true);
         GuiStyles.applyHandHint(handHintLabel);
 
-        drawButton = drawActionButton("Draw");
+        drawButton = actionButton("Draw", actionHandler::drawForCurrentPlayer);
         bankButton = cardActionButton("Bank", actionHandler::bankSelectedCard, this::tableTargetScene);
         propertyButton = cardActionButton("Property", actionHandler::playSelectedProperty, this::tableTargetScene);
         actionButton = cardActionButton("Action", actionHandler::playSelectedSimpleAction, this::tableTargetScene);
@@ -429,33 +431,29 @@ public class MonopolyDealFxApplication extends Application {
         return button;
     }
 
-    private Button drawActionButton(String text) {
-        Button button = new Button(text);
-        GuiStyles.applyActionButton(button);
-        button.setOnAction(event -> runDrawAction());
-        return button;
-    }
-
-    private void runDrawAction() {
-        Game game = game();
-        Player drawer = game == null ? null : game.getCurrentPlayer();
-        Set<String> before = drawer == null
-                ? Set.of()
-                : drawer.getHand().stream().map(Card::getCardId).collect(Collectors.toSet());
-        Bounds source = deckSourceBounds();
-        try {
-            actionHandler.drawForCurrentPlayer();
-        } catch (RuntimeException exception) {
-            GuiDialogs.showError(exception.getMessage());
-            refresh();
+    private void maybeAnimateDraw(Player player) {
+        if (player == null) {
+            lastHandOwner = null;
+            lastHandIds = Set.of();
             return;
+
         }
-        if (drawer != null && source != null) {
-            List<Card> drawn = drawer.getHand().stream()
-                    .filter(card -> !before.contains(card.getCardId()))
+        Set<String> current = player.getHand().stream()
+                .map(Card::getCardId)
+                .collect(Collectors.toSet());
+        if (player.getName().equals(lastHandOwner)) {
+            List<Card> added = player.getHand().stream()
+                    .filter(card -> !lastHandIds.contains(card.getCardId()))
                     .toList();
-            animateDrawCards(drawn, source);
+            if (!added.isEmpty()) {
+                Bounds source = deckSourceBounds();
+                if (source != null) {
+                    animateDrawCards(added, source);
+                }
+            }
         }
+        lastHandOwner = player.getName();
+        lastHandIds = current;
     }
 
     private Bounds deckSourceBounds() {
@@ -646,6 +644,7 @@ public class MonopolyDealFxApplication extends Application {
         GameTableRenderer.renderPlayerBlocks(playerBlocksPanel, game, displayPlayer);
         updateSidebar(game);
         renderHand(displayPlayer);
+        maybeAnimateDraw(displayPlayer);
         updateControlAvailability(game);
         updateVictoryBroadcast(game);
         if (game.getGameState() == GameState.FINISHED && game.getWinner() != null && !winnerAnnounced) {
@@ -895,6 +894,7 @@ public class MonopolyDealFxApplication extends Application {
         panel.getChildren().add(content);
         return panel;
     }
+
     private VBox buildHostInfo() {
         if (hostedServer == null) {
             return null;

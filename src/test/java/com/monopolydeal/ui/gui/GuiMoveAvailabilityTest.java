@@ -30,7 +30,7 @@ class GuiMoveAvailabilityTest {
                 Set.of(PropertyColor.RED, PropertyColor.YELLOW));
         currentPlayer.receivePropertyPayment(new PropertyCard("Park Place", 4, PropertyColor.DARK_BLUE),
                 PropertyColor.DARK_BLUE);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Fleet Street", 3, PropertyColor.RED),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Indiana Avenue", 3, PropertyColor.RED),
                 PropertyColor.RED);
 
         assertEquals(List.of(PropertyColor.RED),
@@ -106,20 +106,20 @@ class GuiMoveAvailabilityTest {
     }
 
     private void completeBrown(Player player) {
-        player.receivePropertyPayment(new PropertyCard("Old Kent Road", 1, PropertyColor.BROWN),
+        player.receivePropertyPayment(new PropertyCard("Mediterranean Avenue", 1, PropertyColor.BROWN),
                 PropertyColor.BROWN);
-        player.receivePropertyPayment(new PropertyCard("Whitechapel Road", 1, PropertyColor.BROWN),
+        player.receivePropertyPayment(new PropertyCard("Baltic Avenue", 1, PropertyColor.BROWN),
                 PropertyColor.BROWN);
     }
 
     private void completeRailroad(Player player) {
-        player.receivePropertyPayment(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD),
+        player.receivePropertyPayment(new PropertyCard("Reading Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        player.receivePropertyPayment(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD),
+        player.receivePropertyPayment(new PropertyCard("Pennsylvania Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        player.receivePropertyPayment(new PropertyCard("Fenchurch St Station", 2, PropertyColor.RAILROAD),
+        player.receivePropertyPayment(new PropertyCard("B&O Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        player.receivePropertyPayment(new PropertyCard("Liverpool St Station", 2, PropertyColor.RAILROAD),
+        player.receivePropertyPayment(new PropertyCard("Short Line", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
     }
 }

@@ -73,13 +73,13 @@ class MoveValidatorTest {
         ActionCard house = new ActionCard("House", 3, ActionType.HOUSE);
         currentPlayer.draw(house);
 
-        currentPlayer.receivePropertyPayment(new PropertyCard("King's Cross Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Reading Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Marylebone Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Pennsylvania Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Fenchurch St Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("B&O Railroad", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
-        currentPlayer.receivePropertyPayment(new PropertyCard("Liverpool St Station", 2, PropertyColor.RAILROAD),
+        currentPlayer.receivePropertyPayment(new PropertyCard("Short Line", 2, PropertyColor.RAILROAD),
                 PropertyColor.RAILROAD);
         currentPlayer.receivePropertyPayment(new PropertyCard("Electric Company", 2, PropertyColor.UTILITY),
                 PropertyColor.UTILITY);

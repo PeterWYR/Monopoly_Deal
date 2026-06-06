@@ -28,45 +28,64 @@ final class CardImageResolver {
 
     static {
         CARD_NAME_IMAGES.put(normalize("Quick Start Rules"), "Tips&Rules.jpg");
+        CARD_NAME_IMAGES.put(normalize("Mediterranean Avenue"), "MediterraneanAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Baltic Avenue"), "BalticAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Oriental Avenue"), "OrientalAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Vermont Avenue"), "VermontAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Connecticut Avenue"), "ConnecticutAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("St. Charles Place"), "StCharlesPlace.jpg");
+        CARD_NAME_IMAGES.put(normalize("States Avenue"), "StatesAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Virginia Avenue"), "VirginiaAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("St. James Place"), "StJamesPlace.jpg");
+        CARD_NAME_IMAGES.put(normalize("Tennessee Avenue"), "TennesseeAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("New York Avenue"), "NewYorkAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Kentucky Avenue"), "KentuckyAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Indiana Avenue"), "IndianaAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Illinois Avenue"), "IllinoisAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Atlantic Avenue"), "AtlanticAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Ventnor Avenue"), "VentnorAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Marvin Gardens"), "MarvinGardens.jpg");
+        CARD_NAME_IMAGES.put(normalize("Pacific Avenue"), "PacificAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("North Carolina Avenue"), "NorthCarolinaAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Pennsylvania Avenue"), "PennsylvaniaAvenue.jpg");
+        CARD_NAME_IMAGES.put(normalize("Park Place"), "ParkPlace.jpg");
+        CARD_NAME_IMAGES.put(normalize("Boardwalk"), "Boardwalk.jpg");
+        CARD_NAME_IMAGES.put(normalize("Reading Railroad"), "ReadingRailroad.jpg");
+        CARD_NAME_IMAGES.put(normalize("Pennsylvania Railroad"), "PennsylvaniaRailroad.jpg");
+        CARD_NAME_IMAGES.put(normalize("B&O Railroad"), "BandORailroad.jpg");
+        CARD_NAME_IMAGES.put(normalize("Short Line"), "ShortLine.jpg");
         CARD_NAME_IMAGES.put(normalize("Water Works"), "WaterWorks.jpg");
-        CARD_NAME_IMAGES.put(normalize("Whitechapel Road"), "WhiteChapelRoad.jpg");
-        CARD_NAME_IMAGES.put(normalize("The Angel Islington"), "TheAngel.jpg");
-        CARD_NAME_IMAGES.put(normalize("Northumberland Avenue"), "Northumb'd Avenue.jpg");
-        CARD_NAME_IMAGES.put(normalize("Marlborough Street"), "MarlboroughStreet.jpg");
-        CARD_NAME_IMAGES.put(normalize("Trafalgar Square"), "TraflagarSquare.jpg");
-        CARD_NAME_IMAGES.put(normalize("Piccadilly"), "Piccadilly.jpg");
-        CARD_NAME_IMAGES.put(normalize("Bond Street"), "BondStreet.jpg");
-        CARD_NAME_IMAGES.put(normalize("Mayfair"), "MayFair.jpg");
-        CARD_NAME_IMAGES.put(normalize("Marylebone Station"), "MaryleboneStation.jpg");
-        CARD_NAME_IMAGES.put(normalize("Wild Rent"), "Rent.jpg");
+        CARD_NAME_IMAGES.put(normalize("Electric Company"), "ElectricCompany.jpg");
+        CARD_NAME_IMAGES.put(normalize("Wild Rent"), "WildRent.jpg");
 
-        MONEY_IMAGES.put(1, "While1M.jpg");
-        MONEY_IMAGES.put(2, "Pink2M.jpg");
-        MONEY_IMAGES.put(3, "Blue3M.jpg");
-        MONEY_IMAGES.put(4, "Green4M.jpg");
-        MONEY_IMAGES.put(5, "Purple5M.jpg");
-        MONEY_IMAGES.put(10, "Orange10M.jpg");
+        MONEY_IMAGES.put(1, "Money1M.jpg");
+        MONEY_IMAGES.put(2, "Money2M.jpg");
+        MONEY_IMAGES.put(3, "Money3M.jpg");
+        MONEY_IMAGES.put(4, "Money4M.jpg");
+        MONEY_IMAGES.put(5, "Money5M.jpg");
+        MONEY_IMAGES.put(10, "Money10M.jpg");
 
         ACTION_IMAGES.put(ActionType.PASS_GO, "PassGo.jpg");
-        ACTION_IMAGES.put(ActionType.BIRTHDAY, "Birthday.jpg");
+        ACTION_IMAGES.put(ActionType.RENT, "WildRent.jpg");
+        ACTION_IMAGES.put(ActionType.BIRTHDAY, "ItsMyBirthday.jpg");
         ACTION_IMAGES.put(ActionType.DEAL_BREAKER, "DealBreaker.jpg");
         ACTION_IMAGES.put(ActionType.FORCED_DEAL, "ForcedDeal.jpg");
         ACTION_IMAGES.put(ActionType.JUST_SAY_NO, "JustSayNo.jpg");
         ACTION_IMAGES.put(ActionType.SLY_DEAL, "SlyDeal.jpg");
         ACTION_IMAGES.put(ActionType.DEBT_COLLECTOR, "DebtCollector.jpg");
         ACTION_IMAGES.put(ActionType.DOUBLE_RENT, "DoubleTheRent.jpg");
-        ACTION_IMAGES.put(ActionType.HOUSE, "ActionHouse.jpg");
+        ACTION_IMAGES.put(ActionType.HOUSE, "House.jpg");
         ACTION_IMAGES.put(ActionType.HOTEL, "Hotel.jpg");
 
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.BROWN, "WhiteChapelRoad.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.LIGHT_BLUE, "TheAngel.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.PINK, "Northumb'd Avenue.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.ORANGE, "MarlboroughStreet.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.RED, "TraflagarSquare.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.YELLOW, "Piccadilly.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.GREEN, "BondStreet.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.DARK_BLUE, "MayFair.jpg");
-        PROPERTY_COLOR_IMAGES.put(PropertyColor.RAILROAD, "MaryleboneStation.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.BROWN, "BalticAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.LIGHT_BLUE, "OrientalAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.PINK, "VirginiaAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.ORANGE, "TennesseeAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.RED, "IllinoisAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.YELLOW, "MarvinGardens.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.GREEN, "PennsylvaniaAvenue.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.DARK_BLUE, "Boardwalk.jpg");
+        PROPERTY_COLOR_IMAGES.put(PropertyColor.RAILROAD, "PennsylvaniaRailroad.jpg");
         PROPERTY_COLOR_IMAGES.put(PropertyColor.UTILITY, "WaterWorks.jpg");
     }
 
@@ -90,7 +109,7 @@ final class CardImageResolver {
             return MONEY_IMAGES.get(card.getMonetaryValue());
         }
         if (card instanceof WildRentCard) {
-            return "Rent.jpg";
+            return "WildRent.jpg";
         }
         if (card instanceof RentCard rentCard) {
             return rentImage(rentCard.getApplicableColors());
@@ -121,38 +140,38 @@ final class CardImageResolver {
             return "RentPinkOrange.jpg";
         }
         if (colors.contains(PropertyColor.LIGHT_BLUE) && colors.contains(PropertyColor.BROWN)) {
-            return "RentBrownLightblue.jpg";
+            return "RentLightBlueBrown.jpg";
         }
         if (colors.contains(PropertyColor.RAILROAD) && colors.contains(PropertyColor.UTILITY)) {
-            return "RentLightgreenBlack.jpg";
+            return "RentRailroadUtility.jpg";
         }
         return null;
     }
 
     private static String wildPropertyImage(Set<PropertyColor> colors) {
         if (colors.size() == PropertyColor.values().length) {
-            return "WildPropertySet.jpg";
+            return "MultiColorPropertyWild.jpg";
         }
         if (colors.contains(PropertyColor.DARK_BLUE) && colors.contains(PropertyColor.GREEN)) {
-            return "BlueGreen.jpg";
+            return "WildBlueGreen.jpg";
         }
         if (colors.contains(PropertyColor.GREEN) && colors.contains(PropertyColor.RAILROAD)) {
-            return "GreenBlack.jpg";
+            return "WildGreenRailroad.jpg";
         }
         if (colors.contains(PropertyColor.UTILITY) && colors.contains(PropertyColor.RAILROAD)) {
-            return "LightgreenBlack.jpg";
+            return "WildUtilityRailroad.jpg";
         }
         if (colors.contains(PropertyColor.LIGHT_BLUE) && colors.contains(PropertyColor.RAILROAD)) {
-            return "LightblueBlack.jpg";
+            return "WildLightBlueRailroad.jpg";
         }
         if (colors.contains(PropertyColor.LIGHT_BLUE) && colors.contains(PropertyColor.BROWN)) {
-            return "LightblueBrown.jpg";
+            return "WildLightBlueBrown.jpg";
         }
         if (colors.contains(PropertyColor.PINK) && colors.contains(PropertyColor.ORANGE)) {
-            return "PinkOrange.jpg";
+            return "WildOrangePink.jpg";
         }
         if (colors.contains(PropertyColor.RED) && colors.contains(PropertyColor.YELLOW)) {
-            return "RedYellow.jpg";
+            return "WildRedYellow.jpg";
         }
         return null;
     }
