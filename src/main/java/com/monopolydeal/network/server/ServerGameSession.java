@@ -38,6 +38,15 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * The authoritative server-side game for one room: the network counterpart of {@link GameFacade}.
+ * It owns the single source-of-truth {@link Game}, applies each player's request through the
+ * facade, and then broadcasts a redacted {@link GameStatePayload} to every client so nobody sees
+ * another player's hand. It also manages the lobby (join/ready/start), runs per-turn and
+ * per-reaction countdown timers, and handles the interactive flows that need a reply from another
+ * player — "Just Say No" reactions ({@code pendingReaction}) and choosing payment cards
+ * ({@code pendingPayment}). All game mutation happens here so clients stay thin and untrusted.
+ */
 public class ServerGameSession {
     private static final int DEFAULT_TURN_TIMEOUT_SECONDS = 120;
     private static final int DEFAULT_REACTION_TIMEOUT_SECONDS = 30;

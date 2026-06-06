@@ -16,6 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Rebuilds a domain {@link Game} from the server's {@link GameStatePayload} so the existing UI and
+ * rendering code can be reused unchanged on the client. It reconstructs each player's bank,
+ * properties and improvements from the redacted views, then replays {@code moveToNextPlayer} and
+ * the action counter to bring the local Game to the same turn/phase the server reports. The
+ * rebuilt game is a read-only mirror for display — the server remains the source of truth.
+ */
 final class ClientStateMapper {
 
     private ClientStateMapper() {

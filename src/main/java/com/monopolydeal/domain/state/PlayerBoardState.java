@@ -11,7 +11,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * A player's property board: the properties they have laid down, grouped by colour, plus any
+ * House/Hotel improvements stacked on completed sets. This class enforces the structural rules
+ * around sets and improvements (a set must be complete before it can be improved, houses come
+ * before hotels, railroads/utilities can't be improved); win/rent calculations read from here.
+ */
 public class PlayerBoardState {
+    // Properties and improvements are keyed by colour; EnumMap keeps them compact and ordered.
     private final Map<PropertyColor, List<Card>> properties = new EnumMap<>(PropertyColor.class);
     private final Map<PropertyColor, List<ActionCard>> improvements = new EnumMap<>(PropertyColor.class);
 
@@ -53,6 +60,8 @@ public class PlayerBoardState {
                 .orElseThrow(() -> new IllegalArgumentException("Card is not in player's properties"));
     }
 
+    // Adds a House/Hotel to a colour set, enforcing: improvable colour, complete set,
+    // at most one house, and a hotel only on top of an existing house.
     public void addImprovement(PropertyColor color, ActionCard improvement) {
         if (!color.allowsImprovements()) {
             throw new IllegalArgumentException("Improvements cannot be added to railroads or utilities");
@@ -129,6 +138,7 @@ public class PlayerBoardState {
         return count;
     }
 
+    /** A set is complete once it holds the required number of cards for that colour. */
     public boolean isCompleteSet(PropertyColor color) {
         return properties.getOrDefault(color, List.of()).size() >= color.getSetSize();
     }

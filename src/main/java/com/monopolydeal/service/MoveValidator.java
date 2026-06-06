@@ -17,6 +17,13 @@ import com.monopolydeal.domain.value.PropertyColor;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * The read-only rules checker: every method answers "is this move currently legal?" without
+ * changing any state. The UI uses it to enable/disable options, and {@link ActionResolver}
+ * relies on the same conditions before applying an action. Keeping all the "can I?" logic here
+ * (separate from the "do it" logic in {@code ActionResolver}) avoids duplicating rule checks
+ * and keeps the two in sync.
+ */
 public class MoveValidator {
     private static final int MAX_ACTIONS_PER_TURN = 3;
 
@@ -185,6 +192,8 @@ public class MoveValidator {
         return false;
     }
 
+    // "Just Say No" can only cancel actions that target another player, not self-played ones
+    // like Pass Go or playing a property/improvement.
     private boolean isCancelableAction(ActionType actionType) {
         return actionType == ActionType.RENT
                 || actionType == ActionType.BIRTHDAY

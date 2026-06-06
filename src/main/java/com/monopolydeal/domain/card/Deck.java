@@ -6,6 +6,11 @@ import java.util.Deque;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/**
+ * The draw pile. Backed by a double-ended queue so drawing is a cheap removal from the front.
+ * The deck is handed its cards already shuffled (see {@code DeckFactory}); it is purely a
+ * source of cards and holds none of the game's rules.
+ */
 public class Deck {
     private final Deque<Card> cards;
 

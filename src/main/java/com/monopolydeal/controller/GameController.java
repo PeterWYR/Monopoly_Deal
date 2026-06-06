@@ -9,6 +9,12 @@ import com.monopolydeal.domain.value.PropertyColor;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The boundary the UI talks to, listing every move a player can make. This abstraction lets the
+ * same UI run in two modes: {@link LocalGameController} drives the game in-process, while the
+ * network client provides a remote implementation that sends the same calls to a server. The UI
+ * depends only on this interface, never on which one is behind it.
+ */
 public interface GameController {
     Game startGame(List<String> playerNames);
 

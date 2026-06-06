@@ -10,6 +10,11 @@ import com.monopolydeal.facade.GameFacade;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Single-machine implementation of {@link GameController}: every call is forwarded straight to
+ * the in-process {@link GameFacade}. Used for local (hot-seat) play; the networked mode swaps in
+ * a different implementation that sends the same calls to a server instead.
+ */
 public class LocalGameController implements GameController {
     private final GameFacade gameFacade;
 

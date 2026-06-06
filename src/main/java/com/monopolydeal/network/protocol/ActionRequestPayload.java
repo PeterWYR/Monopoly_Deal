@@ -2,6 +2,11 @@ package com.monopolydeal.network.protocol;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+/**
+ * A client→server request to make a move. {@code actionType} (e.g. "RENT", "SLY_DEAL") selects the
+ * move; the remaining fields are the optional arguments that move needs, and any not relevant to
+ * the chosen action are simply left null. One flexible payload thus covers every kind of move.
+ */
 public record ActionRequestPayload(
         @JsonProperty(required = true) String actionType,
         @JsonProperty String cardId,

@@ -4,6 +4,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
+/**
+ * The full game snapshot the server broadcasts after every change. It is tailored per recipient:
+ * {@code yourHand}/{@code yourBank}/{@code yourPlayer} are this client's own cards, while
+ * {@code opponents} are the redacted {@link PlayerView}s (no hands). {@link com.monopolydeal.network.client.ClientStateMapper}
+ * turns this back into a domain Game for rendering.
+ */
 public record GameStatePayload(
         @JsonProperty(required = true) String gameState,
         @JsonProperty(required = true) String turnState,

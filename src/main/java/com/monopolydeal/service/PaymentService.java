@@ -12,6 +12,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Handles settling debts (rent, birthdays, debt collector). In Monopoly Deal a player never
+ * pays from their hand — they pay with money in their bank and, if short, with property and
+ * improvement cards from the table. Key rules enforced here: you can only owe up to the total
+ * value you have on the table ("table value" cap), and you may only pay with tabled cards.
+ * {@link #pay} transfers the chosen cards; {@link #validatePayment} checks a proposed payment.
+ */
 public class PaymentService {
     public void pay(Player payer, Player payee, int amount, List<Card> paymentCards) {
         validatePayment(payer, payee, amount, paymentCards);
@@ -49,6 +56,7 @@ public class PaymentService {
             throw new IllegalArgumentException("Payment cards must not contain duplicates");
         }
 
+        // You can never be forced to pay more than everything you own: cap the debt at table value.
         int requiredAmount = Math.min(amount, getTableValue(payer));
         if (requiredAmount == 0 && !paymentCards.isEmpty()) {
             throw new IllegalArgumentException("Payer has no table value to pay");

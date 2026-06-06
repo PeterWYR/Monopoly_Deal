@@ -13,8 +13,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * The Jetty WebSocket server that hosts multiplayer games. It listens on a port and routes each
+ * incoming connection to a {@link ServerGameSession} keyed by "room id" (taken from the URL query),
+ * creating the room on first join and cleaning it up when the last player leaves. Also discovers
+ * the host's LAN IPs so players on the same network know which address to connect to.
+ */
 public class GameServer {
     private final int port;
+    // One game room per id; ConcurrentHashMap because connections arrive on multiple threads.
     private final Map<String, ServerGameSession> sessions = new ConcurrentHashMap<>();
     private Server server;
 

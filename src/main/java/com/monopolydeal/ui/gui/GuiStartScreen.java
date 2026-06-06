@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+/**
+ * The opening screen where the player picks a mode — local (hotseat) or network (join an online
+ * room) — and enters player/connection details before the game table is shown.
+ */
 final class GuiStartScreen {
     private enum Mode {
         LOCAL("Local", "Play on this computer", "single-player / hotseat on this machine"),

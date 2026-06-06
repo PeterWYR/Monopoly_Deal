@@ -1,5 +1,6 @@
 package com.monopolydeal.domain.value;
 
+/** The distinct effects an action card can have; {@code ActionResolver} switches on this. */
 public enum ActionType {
     PASS_GO,
     RENT,

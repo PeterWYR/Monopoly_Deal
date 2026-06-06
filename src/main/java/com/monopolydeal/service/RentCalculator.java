@@ -9,11 +9,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Computes how much rent a colour set charges. Rent scales with how many properties of that
+ * colour the owner holds (the per-colour {@code RENT_BY_COLOR} table) and is increased by any
+ * House (+3) or Hotel (+4) built on the set.
+ */
 public class RentCalculator {
 
     private static final int HOUSE_RENT_BONUS = 3;
     private static final int HOTEL_RENT_BONUS = 4;
 
+    // Rent ladder per colour: index i = rent for owning (i+1) properties of that colour.
     private static final Map<PropertyColor, List<Integer>> RENT_BY_COLOR = createRentTable();
 
     public int calculateRent(Player owner, PropertyColor color) {
@@ -25,6 +31,8 @@ public class RentCalculator {
             throw new IllegalArgumentException("Player has no properties in " + color);
         }
 
+        // Cap the index at the table size: extra duplicate properties beyond a full set
+        // don't raise rent further.
         List<Integer> rentValues = RENT_BY_COLOR.get(color);
         int rentIndex = Math.min(propertyCount, rentValues.size()) - 1;
 

@@ -13,6 +13,13 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Low-level WebSocket client: owns the connection to the server, sends encoded {@link Message}s,
+ * and decodes incoming ones, dispatching each to a typed callback on its {@link Listener}. It
+ * deals only with transport concerns — connecting, a periodic ping heartbeat to keep the socket
+ * alive, reassembling fragmented text frames, and clean shutdown. Game meaning is added a layer
+ * up in {@link NetworkGameController}, which implements the Listener.
+ */
 public class NetworkGameClient {
 
     private final HttpClient httpClient;
@@ -88,6 +95,7 @@ public class NetworkGameClient {
         }
     }
 
+    /** Callbacks for each decoded server message; implemented by the controller. Defaults are no-ops. */
     public interface Listener {
         default void onConnected() {}
         default void onDisconnected() {}

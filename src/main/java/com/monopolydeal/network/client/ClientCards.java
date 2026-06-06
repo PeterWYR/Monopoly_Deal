@@ -16,6 +16,12 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Turns the server's flat {@link CardView} DTOs back into real domain {@link Card} objects so the
+ * client can reuse the same rendering/validation code as a local game. Each nested Client* subclass
+ * overrides {@code getCardId()} to keep the server's original card id (instead of generating a new
+ * UUID), which is essential so the client can refer to the exact same card when it sends moves back.
+ */
 final class ClientCards {
 
     private ClientCards() {

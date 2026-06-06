@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** Factory that takes the catalogue's playable cards, shuffles them, and wraps them in a {@link Deck}. */
 public class DeckFactory {
     public Deck createPlayableDeck() {
         List<Card> cards = new ArrayList<>(CardCatalog.getInstance().createPlayableDeck());

@@ -18,6 +18,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Maps a domain {@link Card} to its artwork file under the card-images resource folder, and caches
+ * the loaded {@link Image}s. Lookup falls back from specific to generic (exact card name → action
+ * type → property colour → money value) so every card resolves to some image.
+ */
 final class CardImageResolver {
     private static final String CARD_RESOURCE_DIR = "/com/monopolydeal/ui/cards/";
     private static final Map<String, String> CARD_NAME_IMAGES = new HashMap<>();

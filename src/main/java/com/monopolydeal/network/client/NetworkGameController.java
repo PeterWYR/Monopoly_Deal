@@ -24,6 +24,13 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
+/**
+ * The networked implementation of {@link GameController}. To the UI it looks identical to the
+ * local controller, but instead of mutating a game in-process it serializes each move into an
+ * {@link ActionRequestPayload} and sends it to the server. As {@link NetworkGameClient.Listener}
+ * it receives server updates and refreshes the local {@link ClientGameState} mirror that the UI
+ * reads. This symmetry is what lets the same UI run both single-machine and online.
+ */
 public class NetworkGameController implements GameController, NetworkGameClient.Listener {
 
     private final NetworkGameClient client;

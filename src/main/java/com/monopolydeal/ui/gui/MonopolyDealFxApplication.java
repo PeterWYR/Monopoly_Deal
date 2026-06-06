@@ -43,6 +43,13 @@ import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * The main JavaFX window and the view layer's hub. It builds the game table (hand, banks, property
+ * boards, deck/discard, status bar), refreshes it from the current {@link Game} after every change,
+ * and plays the card animations. All player input is delegated to {@link GuiActionHandler}, and the
+ * UI talks to the game only through a {@link GameController} — so the same screen drives both a
+ * local game and a networked one depending on which controller was injected.
+ */
 public class MonopolyDealFxApplication extends Application {
     private static GameController configuredController;
 

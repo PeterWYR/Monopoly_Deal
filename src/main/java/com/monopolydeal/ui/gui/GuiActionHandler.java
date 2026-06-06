@@ -15,6 +15,12 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/**
+ * Bridges UI gestures to game moves. When the player clicks a button or plays a card, this class
+ * gathers any extra input the move needs via {@link GuiDialogs} (target player, colour, payment
+ * cards, ...), then calls the matching {@link GameController} method, and finally refreshes the
+ * view and writes to the event log. It keeps that interaction logic out of the big view class.
+ */
 final class GuiActionHandler {
     private static final int DEBT_COLLECTOR_AMOUNT = 5;
     private static final int BIRTHDAY_AMOUNT = 2;

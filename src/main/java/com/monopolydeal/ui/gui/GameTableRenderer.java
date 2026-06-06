@@ -23,6 +23,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+/**
+ * Renders the read-only parts of the table from the current {@link Game}: each player's property
+ * sets, banks and improvements, with the active player highlighted. Pure view code — it builds
+ * JavaFX nodes from game state and never mutates the game.
+ */
 final class GameTableRenderer {
 
     private GameTableRenderer() {

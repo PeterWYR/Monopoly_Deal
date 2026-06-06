@@ -15,6 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * The rules engine for action cards: it actually carries out each action's effect on the game
+ * (Pass Go, Rent, Debt Collector, Birthday, Sly/Forced Deal, Deal Breaker) and discards the
+ * card afterwards. Each {@code resolve*} method re-checks the rules defensively and then mutates
+ * the domain — moving properties, drawing cards, or delegating to {@link PaymentService} and
+ * {@link RentCalculator}. {@link MoveValidator} is the read-only counterpart that decides up
+ * front whether a move is legal; this class assumes the move has been chosen and applies it.
+ */
 public class ActionResolver {
     private static final int PASS_GO_DRAW_COUNT = 2;
     private static final int DEBT_COLLECTOR_AMOUNT = 5;
@@ -117,6 +125,7 @@ public class ActionResolver {
         }
         validatePropertyDestination(stolenProperty, destinationColor);
 
+        // Rule: a property in a *complete* set is protected and cannot be taken by Sly Deal.
         PropertyColor sourceColor = target.getBoardState().getPropertyColor(stolenProperty);
         if (target.getBoardState().isCompleteSet(sourceColor)) {
             throw new IllegalArgumentException("Cannot steal from a complete property set");
@@ -160,6 +169,8 @@ public class ActionResolver {
         game.getDiscardPile().addLast(actionCard);
     }
 
+    // Deal Breaker is the strongest action: it takes an opponent's *entire* complete set,
+    // including any houses/hotels built on it.
     public void resolveDealBreaker(Game game, ActionCard actionCard, Player target, PropertyColor color) {
         Objects.requireNonNull(game, "game");
         Objects.requireNonNull(actionCard, "actionCard");
@@ -192,6 +203,8 @@ public class ActionResolver {
             throw new IllegalArgumentException("Action card must be Birthday");
         }
 
+        // Birthday charges every other player. Validate all payments first, then apply them,
+        // so the action is all-or-nothing rather than half-collected if one payment is invalid.
         Player currentPlayer = game.getCurrentPlayer();
         List<Player> payers = game.getPlayers().stream()
                 .filter(player -> player != currentPlayer)

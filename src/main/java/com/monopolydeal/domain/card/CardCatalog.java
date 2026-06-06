@@ -7,6 +7,11 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
+/**
+ * Single source of truth for the deck's composition: how many of each card exist and with
+ * what values/colours. Implemented as a Singleton since it is immutable reference data, but
+ * every {@code create...} call returns brand-new card instances so games never share cards.
+ */
 public final class CardCatalog {
     private static final CardCatalog INSTANCE = new CardCatalog();
 

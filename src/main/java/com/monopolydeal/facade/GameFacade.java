@@ -22,6 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * The Facade: a single, simple entry point that hides the collaboration between the services.
+ * Each public method represents one player move and follows the same recipe — check the move is
+ * legal for the current phase, delegate the actual effect to {@link ActionResolver} /
+ * {@link TurnManager}, update the turn's action count, check for a winner, then publish a
+ * {@link GameEvent}. Callers (the controllers/UI) never touch {@code Game} or the services
+ * directly; they go through this one class, which keeps the rules wiring in one place.
+ */
 public class GameFacade {
     private final DeckFactory deckFactory;
     private final TurnManager turnManager;
@@ -393,6 +401,8 @@ public class GameFacade {
                 currentPlayer.getName() + " played " + improvementCard.getName() + " on " + color));
     }
 
+    // A targeted action can be cancelled by the victim playing "Just Say No": both the original
+    // action card(s) and the Just Say No are discarded, and the action is treated as spent.
     private void cancelWithJustSayNo(List<ActionCard> canceledActionCards,
                                      Player responder, ActionCard justSayNoCard, int actionCount) {
         Player currentPlayer = game.getCurrentPlayer();
@@ -432,6 +442,8 @@ public class GameFacade {
                 || actionType == ActionType.DEAL_BREAKER;
     }
 
+    // Shared post-step for every action: count it against the turn's action limit and then
+    // check whether the player who just acted has met the win condition.
     private void finishAction(Player player, int actionCount) {
         turnManager.recordActions(game, actionCount);
         checkWinner(player);

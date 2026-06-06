@@ -5,6 +5,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
+/**
+ * Central JSON (de)serialization for the protocol, wrapping a single shared Jackson
+ * {@link ObjectMapper}. Converts {@link Message}s and payloads to/from the JSON text that is
+ * actually sent over the WebSocket; all encoding failures are surfaced as IllegalArgumentException.
+ */
 public final class MessageCodec {
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(SerializationFeature.INDENT_OUTPUT);

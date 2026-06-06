@@ -7,6 +7,11 @@ import org.eclipse.jetty.websocket.api.Session;
 
 import java.util.Objects;
 
+/**
+ * Server-side handle for one connected player: wraps the raw WebSocket {@link Session} and the
+ * lobby state attached to it (player name, room, ready flag). Provides a simple {@link #send}
+ * that encodes and pushes a {@link Message} to that one client.
+ */
 public class ServerPlayerConnection {
     private final Session session;
     private String playerName;

@@ -19,6 +19,12 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * The WebSocket endpoint for a single room: Jetty calls the {@code @OnWebSocket*} methods as
+ * clients connect, send messages, and disconnect. Its job is purely transport + routing — it
+ * decodes each incoming {@link Message} and dispatches it (by message type, then action name) to
+ * the matching handler on {@link ServerGameSession}, which holds the actual game and rules.
+ */
 @WebSocket
 public class GameWebSocket {
     private final ServerGameSession session;
@@ -94,6 +100,8 @@ public class GameWebSocket {
         }
     }
 
+    // Fans an ACTION_REQUEST out to the right game operation based on its action name. These
+    // names mirror the moves on GameController; the session translates them into facade calls.
     private void handleAction(ServerPlayerConnection conn, ActionRequestPayload payload) {
         String action = payload.actionType();
         switch (action) {

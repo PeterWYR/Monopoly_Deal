@@ -12,6 +12,11 @@ import javafx.scene.layout.StackPane;
 
 import java.net.URL;
 
+/**
+ * Central place for the app's visual theme: shared JavaFX CSS snippets, fonts, colours and small
+ * helpers that style buttons, labels and panels. Keeping styling here gives the whole UI a
+ * consistent look and keeps inline style strings out of the layout/logic classes.
+ */
 final class GuiStyles {
     private static final String FONT_STACK =
             "\"SF Pro Display\", \"Avenir Next\", \"Inter\", \"Helvetica Neue\", Arial, sans-serif";

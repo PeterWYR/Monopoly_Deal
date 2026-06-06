@@ -15,10 +15,17 @@ import com.monopolydeal.service.MoveValidator;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Decides which toolbar buttons should be enabled for the current game state and selected card —
+ * the UI-side mirror of {@link MoveValidator}. It returns a {@link Controls} flag set the view uses
+ * to enable/disable the Draw/Bank/Property/Action/Discard/End-Turn buttons, so players can only
+ * click legal moves.
+ */
 final class GuiMoveAvailability {
     private GuiMoveAvailability() {
     }
 
+    /** Enabled/disabled state for each toolbar button. */
     record Controls(boolean draw, boolean bank, boolean property, boolean action, boolean discard, boolean endTurn) {
     }
 

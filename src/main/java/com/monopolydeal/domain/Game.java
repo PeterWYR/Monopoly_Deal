@@ -12,11 +12,19 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Aggregate root of the domain: the single object that owns all mutable game state — the
+ * players, the draw deck, the discard pile, whose turn it is, and the current phase. It only
+ * holds and guards state (turn rotation, action counter, finishing the game); the actual rules
+ * live in the service layer ({@code TurnManager}, {@code ActionResolver}, ...), which read and
+ * mutate this object. Monopoly Deal supports 2–5 players, enforced in the constructor.
+ */
 public class Game {
     private final List<Player> players;
     private final Deck deck;
     private final Deque<Card> discardPile = new ArrayDeque<>();
     private int currentPlayerIndex;
+    /** Counts cards played this turn; a turn allows at most 3 actions. */
     private int actionsPlayedThisTurn;
     private GameState gameState = GameState.NOT_STARTED;
     private TurnState turnState = TurnState.DRAW;
@@ -87,6 +95,7 @@ public class Game {
         this.turnState = TurnState.GAME_OVER;
     }
 
+    /** Advances the turn to the next player (wrapping around) and resets to the DRAW phase. */
     public void moveToNextPlayer() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         resetActionsPlayedThisTurn();

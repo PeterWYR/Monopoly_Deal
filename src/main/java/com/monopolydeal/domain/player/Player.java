@@ -9,6 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * A participant in the game, owning the three places a card can live: the hand (private cards),
+ * the bank (money/action cards used to pay), and the property board ({@link PlayerBoardState}).
+ * The {@code play*} methods move a card out of the hand into its destination; the {@code receive*}
+ * counterparts add a card without that hand check, used when receiving cards as payment.
+ */
 public abstract class Player {
     private final String name;
     private final List<Card> hand = new ArrayList<>();

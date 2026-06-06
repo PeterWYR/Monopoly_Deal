@@ -6,12 +6,19 @@ import com.monopolydeal.domain.player.Player;
 import com.monopolydeal.domain.state.GameState;
 import com.monopolydeal.domain.state.TurnState;
 
+/**
+ * Drives the turn lifecycle and advances the game through its phases (DRAW → ACTION → DISCARD).
+ * It deals the opening hands, draws cards at the start of a turn, counts the (max 3) actions
+ * played, and handles discarding down to the 7-card hand limit before passing to the next player.
+ * It owns the "when" of a turn; {@link ActionResolver} owns the "what" of each action.
+ */
 public class TurnManager {
 
     private static final int MAX_HAND_SIZE = 7;
     private static final int MAX_ACTIONS_PER_TURN = 3;
     private static final int INITIAL_DEAL_SIZE = 5;
     private static final int NORMAL_DRAW_COUNT = 2;
+    // Drawing on an empty hand replenishes 5 cards instead of the usual 2 (official rule).
     private static final int EMPTY_HAND_DRAW_COUNT = 5;
 
     public void startGame(Game game) {
@@ -82,6 +89,8 @@ public class TurnManager {
         Player current = game.getCurrentPlayer();
         current.removeFromHand(card);
         game.getDiscardPile().addLast(card);
+        // Stay in the DISCARD phase until the hand is back within the 7-card limit; only then
+        // does the turn pass on.
         if (current.getHandSize() <= MAX_HAND_SIZE) {
             game.moveToNextPlayer();
         }

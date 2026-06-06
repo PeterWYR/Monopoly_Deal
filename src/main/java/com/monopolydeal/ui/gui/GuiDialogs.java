@@ -29,6 +29,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * A stateless collection of pop-up dialogs used to collect the extra input a move needs — choosing
+ * a property colour, a target player, which cards to pay with, etc. Each method builds a JavaFX
+ * dialog and returns the player's choice, keeping all the modal-dialog plumbing in one place.
+ */
 final class GuiDialogs {
     private GuiDialogs() {
     }

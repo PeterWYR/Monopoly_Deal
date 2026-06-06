@@ -10,6 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Holds the latest snapshot the client has received from the server (lobby, game state, game over)
+ * and notifies registered listeners whenever it changes, so the UI can re-render. Fields are
+ * {@code volatile} because network callbacks and the UI thread access them concurrently. This is a
+ * passive cache — it never changes the game itself, only reflects what the server last sent.
+ */
 public class ClientGameState {
 
     private volatile String myPlayerName;
