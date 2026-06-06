@@ -4,10 +4,12 @@ import com.monopolydeal.domain.value.CardType;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CardCatalogTest {
 
@@ -29,6 +31,18 @@ class CardCatalogTest {
     @Test
     void shouldCreatePlayableDeckWithoutRuleCards() {
         assertEquals(106, CardCatalog.getInstance().createPlayableDeck().size());
+    }
+
+    @Test
+    void shouldUseAmericanPropertyNames() {
+        Set<String> names = CardCatalog.getInstance().createFullDeck().stream()
+                .map(Card::getName)
+                .collect(Collectors.toSet());
+
+        assertTrue(names.contains("Mediterranean Avenue"));
+        assertTrue(names.contains("Boardwalk"));
+        assertTrue(names.contains("Reading Railroad"));
+        assertTrue(names.contains("B&O Railroad"));
     }
 
     @Test
