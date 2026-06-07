@@ -154,10 +154,12 @@ class TurnManagerTest {
         turnManager.endTurn(game);
         assertEquals(TurnState.DISCARD, game.getTurnState());
 
-        Card toDiscard = game.getCurrentPlayer().getHand().getFirst();
+        // Discarding to 7 auto-ends the turn, so capture the discarder before currentPlayer advances.
+        Player discarder = game.getCurrentPlayer();
+        Card toDiscard = discarder.getHand().getFirst();
         turnManager.discardCard(game, toDiscard);
 
-        assertEquals(7, game.getCurrentPlayer().getHandSize());
+        assertEquals(7, discarder.getHandSize());
         assertTrue(game.getDiscardPile().contains(toDiscard));
     }
 
@@ -208,9 +210,10 @@ class TurnManagerTest {
         assertEquals(8, game.getCurrentPlayer().getHandSize());
         assertEquals(TurnState.DISCARD, game.getTurnState());
 
-        // Discard again (8 → 7), now turn should auto-end
-        turnManager.discardCard(game, game.getCurrentPlayer().getHand().getFirst());
-        assertEquals(7, game.getCurrentPlayer().getHandSize());
+        // Discard again (8 → 7), now turn should auto-end and pass to the next player
+        Player discarder = game.getCurrentPlayer();
+        turnManager.discardCard(game, discarder.getHand().getFirst());
+        assertEquals(7, discarder.getHandSize());
         assertEquals(TurnState.DRAW, game.getTurnState());
         assertEquals(game.getPlayers().get(1), game.getCurrentPlayer());
     }
